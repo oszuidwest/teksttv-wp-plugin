@@ -15,6 +15,7 @@ TRACKED_PATHS=(
     "src"
     "README.md"
     "EXTENDING.md"
+    "LICENSE"
 )
 
 # Generated files the Bun build must produce; the package ships exactly these.

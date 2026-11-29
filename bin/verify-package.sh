@@ -21,6 +21,7 @@ REQUIRED_FILES=(
     "$SLUG.php"
     "README.md"
     "EXTENDING.md"
+    "LICENSE"
     "vendor/autoload.php"
     "${ASSET_FILES[@]/#/assets/}"
 )
