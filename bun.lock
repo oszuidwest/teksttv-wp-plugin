@@ -10,11 +10,11 @@
         "tom-select": "^2.7.0",
       },
       "devDependencies": {
-        "@biomejs/biome": "2.6.8",
+        "@biomejs/biome": "2.6.9",
         "@playwright/test": "^1.65.0",
         "@types/bun": "1.4.5",
         "@types/sortablejs": "^1.15.9",
-        "@wp-playground/cli": "3.1.65",
+        "@wp-playground/cli": "3.1.66",
         "typescript": "7.0.2",
       },
     },
@@ -24,27 +24,27 @@
     "qs": "^6.16.1",
   },
   "packages": {
-    "@biomejs/biome": ["@biomejs/biome@2.6.8", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.8", "@biomejs/cli-android-x64": "2.6.8", "@biomejs/cli-darwin-arm64": "2.6.8", "@biomejs/cli-darwin-x64": "2.6.8", "@biomejs/cli-linux-arm64": "2.6.8", "@biomejs/cli-linux-arm64-musl": "2.6.8", "@biomejs/cli-linux-x64": "2.6.8", "@biomejs/cli-linux-x64-musl": "2.6.8", "@biomejs/cli-win32-arm64": "2.6.8", "@biomejs/cli-win32-x64": "2.6.8" }, "bin": { "biome": "bin/biome" } }, "sha512-kqZUFvX6/aYQOmzfRN5ANcfNS9wLH4aHLWWP/dQKyhRZVoA6rdWszA7DGugFcxPbMiznUyVYyukVl+ExZN4PQA=="],
+    "@biomejs/biome": ["@biomejs/biome@2.6.9", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.9", "@biomejs/cli-android-x64": "2.6.9", "@biomejs/cli-darwin-arm64": "2.6.9", "@biomejs/cli-darwin-x64": "2.6.9", "@biomejs/cli-linux-arm64": "2.6.9", "@biomejs/cli-linux-arm64-musl": "2.6.9", "@biomejs/cli-linux-x64": "2.6.9", "@biomejs/cli-linux-x64-musl": "2.6.9", "@biomejs/cli-win32-arm64": "2.6.9", "@biomejs/cli-win32-x64": "2.6.9" }, "bin": { "biome": "bin/biome" } }, "sha512-RelCBDzTXu4DBU8c35P4iMrDO80SUjW0OgjDA7CT1z3UcCU5IclWTZ2XnMelI4frQL//xg2K2BQxAhcOKxdPQA=="],
 
-    "@biomejs/cli-android-arm64": ["@biomejs/cli-android-arm64@2.6.8", "", { "os": "android", "cpu": "arm64" }, "sha512-X4JKPLK85kfUTwuuaORFplnBfGjKkp62PsFhhcL7F/Tpltc7pyUofjlkkMnlZZLWsifFl7LNB8ngVrwJg1uo1Q=="],
+    "@biomejs/cli-android-arm64": ["@biomejs/cli-android-arm64@2.6.9", "", { "os": "android", "cpu": "arm64" }, "sha512-/3Aj5aiG+Iz8yDBJJb/GFDsptr9ONk3n1wZUIERuU+pVXMIslBaOnrTYJI5QVVXZ9jE494myQHiIvFrjQCBYeQ=="],
 
-    "@biomejs/cli-android-x64": ["@biomejs/cli-android-x64@2.6.8", "", { "os": "android", "cpu": "x64" }, "sha512-C3Hk485vl+deEj53K08+SYYelPIPkdSZL3qHuD31Xi+qydVa4q2ze+aCYo1k3iJGWtvWtjHaGkDh7S2sX6wk8w=="],
+    "@biomejs/cli-android-x64": ["@biomejs/cli-android-x64@2.6.9", "", { "os": "android", "cpu": "x64" }, "sha512-erjbUpD9KJhzTsGHY9oStJ1bSiUJ1ikUXgdr0iOFoIAMiKqW+GdVdEqAlEyqiZA6CBiFqf2fV+g0AVl3hYOuYg=="],
 
-    "@biomejs/cli-darwin-arm64": ["@biomejs/cli-darwin-arm64@2.6.8", "", { "os": "darwin", "cpu": "arm64" }, "sha512-DHyj+JnRHcn4YdvpiqgTFZMYKSPELMCfFpNNlEuu1L8DKTGXhzW7raIwdsbo2Ie9nCljQLAQkVWQk/mwM0ueiA=="],
+    "@biomejs/cli-darwin-arm64": ["@biomejs/cli-darwin-arm64@2.6.9", "", { "os": "darwin", "cpu": "arm64" }, "sha512-fO67s0SF+lKGhNPQ7jUXiz0yXGl/1Qm3XTIn/4Hd2Z2z3ewQMrotWIMVdIPxZAgLJdQtRLBOzgsTRzTl981yWA=="],
 
-    "@biomejs/cli-darwin-x64": ["@biomejs/cli-darwin-x64@2.6.8", "", { "os": "darwin", "cpu": "x64" }, "sha512-QWWUPjlA0RnkkgYnFLUHZu+RrDc0FdK0A+wEPA+dENQJwsuSHMH89lspnAw2QUWWc9VHyfluGx1Xmp6Y2GZi8Q=="],
+    "@biomejs/cli-darwin-x64": ["@biomejs/cli-darwin-x64@2.6.9", "", { "os": "darwin", "cpu": "x64" }, "sha512-RdjT3Z6dLlii0x6EroncTp9jg38FMx2R1aeaaU4BbZ4//3TJ2mA2R39KMIrZYxHdHXcfv9X2V5hwKkXhg08w/g=="],
 
-    "@biomejs/cli-linux-arm64": ["@biomejs/cli-linux-arm64@2.6.8", "", { "os": "linux", "cpu": "arm64" }, "sha512-0Bjim8lKwnrvXUHoI4k3Tb51BjoiLEwDnovCI8nSzkk6wj3dShiuAjrx6+X0Hjf4ejR1sRZgTQiSDHlpy9vB7w=="],
+    "@biomejs/cli-linux-arm64": ["@biomejs/cli-linux-arm64@2.6.9", "", { "os": "linux", "cpu": "arm64" }, "sha512-x73OpQSuQLuvNfzXWEjf0mK95NxlJQX4eG/jmuSrGWOz+/jcLUE4N/21yBu3n0X+wa8bJ3NsWNvmNacLnyc2CQ=="],
 
-    "@biomejs/cli-linux-arm64-musl": ["@biomejs/cli-linux-arm64-musl@2.6.8", "", { "os": "linux", "cpu": "arm64" }, "sha512-WB9PhOitX+bRc0G3+GNJGlvbKoWn3JoB9z4E04JQizIC9aPCQyIvwvWG7QZHxw6k20Fi+dHLmZ2fSEmBa9HqiA=="],
+    "@biomejs/cli-linux-arm64-musl": ["@biomejs/cli-linux-arm64-musl@2.6.9", "", { "os": "linux", "cpu": "arm64" }, "sha512-qoG0R5MhJ8VFozVFZQC42V3qCI1TInDhL/YcPPg0oTzfv3vuh0ZDXj+2nNahq8gboHUMv7MWpGjRDLhpQatJ+A=="],
 
-    "@biomejs/cli-linux-x64": ["@biomejs/cli-linux-x64@2.6.8", "", { "os": "linux", "cpu": "x64" }, "sha512-XIk3pLQT56I6Tti+u0DF8FtSNXjCMTPbxVTzfJ9cS2t1ImVKvrqV5b52GuEaJg6/wuiXvz0sjfb5saB4TPRjzA=="],
+    "@biomejs/cli-linux-x64": ["@biomejs/cli-linux-x64@2.6.9", "", { "os": "linux", "cpu": "x64" }, "sha512-uVrqS0HDjRzFlx88ZpfmlZvJ+xIwTU+110vunzrYvZQ5OqXl/1ugMTNvAs61hejH7jh7iequKJwagRVarrYcSQ=="],
 
-    "@biomejs/cli-linux-x64-musl": ["@biomejs/cli-linux-x64-musl@2.6.8", "", { "os": "linux", "cpu": "x64" }, "sha512-64Yzo+J4fEk7Kf9SMnVdVxC+Y2A2e/L86QTP9JjGQ57lsddyELLpbBcNMxSJggre2T1AvISwwSrOApkBAHDqNA=="],
+    "@biomejs/cli-linux-x64-musl": ["@biomejs/cli-linux-x64-musl@2.6.9", "", { "os": "linux", "cpu": "x64" }, "sha512-o73Sk1hCbGOFOrDlxtpHGIubnLwMXscT32+ujMwUyq9o0f4onxO7OznzkFgcZGbwKy1R3ohroOkqZDXqj1u29g=="],
 
-    "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.8", "", { "os": "win32", "cpu": "arm64" }, "sha512-ezjCEZzHIWE2pdh83a7zLVcAAcDaERcTcvfA7uWlxqz/1CuDxgtfO19pDg9B6YY4wKYIDvYBw2QCMnqIshSwmw=="],
+    "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.9", "", { "os": "win32", "cpu": "arm64" }, "sha512-4yvNG4nQGJsJA/PTVAt8IBFXvY6hXk4UdjtPlTf4QTMIjH7ysOwBew78bKThkRv1eyRwH2mGLIk4lAZp8tfAdw=="],
 
-    "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.8", "", { "os": "win32", "cpu": "x64" }, "sha512-cD6HvGczZUiAYsY8s2TxxXj2AHFzEdMomvVJfEjzOjBM45nGqIDfBpbtvwGQzDCN8X2yKKk9u1jnDZisT2nxIg=="],
+    "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.9", "", { "os": "win32", "cpu": "x64" }, "sha512-mwarNc4GEg5JknsRaJDyJDFr4kICD7snsGM8yYFOoIHimSU1ekWNbcZ44QDa6/30fUZC9077wbBpXE8fp03aug=="],
 
     "@nodable/entities": ["@nodable/entities@3.1.0", "", {}, "sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ=="],
 
@@ -102,41 +102,41 @@
 
     "@orchidjs/unicode-variants": ["@orchidjs/unicode-variants@1.2.2", "", {}, "sha512-Tfdm/fa2NN+75KwtkjpdOvUeaBOgZlyo08Ngb3m6UXe4ACPcKlgnX32vAI5lp39tlLdv2tXiRW0PPdbWyM5ieA=="],
 
-    "@php-wasm/cli-util": ["@php-wasm/cli-util@3.1.65", "", { "dependencies": { "@php-wasm/util": "3.1.65", "fast-xml-parser": "^5.8.0", "jsonc-parser": "3.3.1" } }, "sha512-p6lZ1WZ26+bx7QDn1yBmHc/jkiu5u3egThjSaGlpmuCeMbmzN4WXESNfBpCp7FvlqAisSP4yXOqy114JM0Tmtg=="],
+    "@php-wasm/cli-util": ["@php-wasm/cli-util@3.1.66", "", { "dependencies": { "@php-wasm/util": "3.1.66", "fast-xml-parser": "^5.8.0", "jsonc-parser": "3.3.1" } }, "sha512-MSNSlyf1r7v9pd6JIFyrUvDfYwHdhL64s8R0za9ia39w/m2KatZK2s2EnzGsxgSlTiEHTCX9WNhXIqKLl9cGzg=="],
 
-    "@php-wasm/logger": ["@php-wasm/logger@3.1.65", "", {}, "sha512-RdEI+aEPwYe/qXJXpXxO4LUE7Gj8vvyOyEAxXW8cbS5tqbd6EwgzUOkNb5tc3+ewdhi1bVl46ppE6n24Lk2Tuw=="],
+    "@php-wasm/logger": ["@php-wasm/logger@3.1.66", "", {}, "sha512-m7deDUeQVTiMrgP9BKSOaBmX4xyUpHHEVi0mGqbZ+7qdQ823GpOz8EfnV/xOKBlBBw12ts/PCj0k4FbqpOxJJQ=="],
 
-    "@php-wasm/node": ["@php-wasm/node@3.1.65", "", { "dependencies": { "@php-wasm/cli-util": "3.1.65", "@php-wasm/logger": "3.1.65", "@php-wasm/node-5-2": "3.1.65", "@php-wasm/node-7-4": "3.1.65", "@php-wasm/node-8-0": "3.1.65", "@php-wasm/node-8-1": "3.1.65", "@php-wasm/node-8-2": "3.1.65", "@php-wasm/node-8-3": "3.1.65", "@php-wasm/node-8-4": "3.1.65", "@php-wasm/node-8-5": "3.1.65", "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65", "wasm-feature-detect": "1.8.0", "ws": "8.21.0" }, "optionalDependencies": { "fs-ext-extra-prebuilt": "~2.2.15" } }, "sha512-0DRv3+du01Ll6w1VkLnkFywnSLLU5yVCCUAxjJMI/qJGdCMyfWitsuEWU2jr8YE2aVhC7+5ftdJtb5HdaCUj8A=="],
+    "@php-wasm/node": ["@php-wasm/node@3.1.66", "", { "dependencies": { "@php-wasm/cli-util": "3.1.66", "@php-wasm/logger": "3.1.66", "@php-wasm/node-5-2": "3.1.66", "@php-wasm/node-7-4": "3.1.66", "@php-wasm/node-8-0": "3.1.66", "@php-wasm/node-8-1": "3.1.66", "@php-wasm/node-8-2": "3.1.66", "@php-wasm/node-8-3": "3.1.66", "@php-wasm/node-8-4": "3.1.66", "@php-wasm/node-8-5": "3.1.66", "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66", "wasm-feature-detect": "1.8.0", "ws": "8.21.0" }, "optionalDependencies": { "fs-ext-extra-prebuilt": "~2.2.15" } }, "sha512-PoKArCN0a2MjpewXviI28BXJBZcw1hgzRdxZye2FjVsx5Z7YGVP7BqRoSnfRBnvxnpXi6Iy8D+TSKbbjN/pC9Q=="],
 
-    "@php-wasm/node-5-2": ["@php-wasm/node-5-2@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-USWodHYp0LppQXfoBIw8modUX/pWYcK3lAOuLvCw1Fj5+ZLky4UtQoaR/dW5qAKYfsmTkD45S+4ySsgGSi1RPQ=="],
+    "@php-wasm/node-5-2": ["@php-wasm/node-5-2@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-L4hQ6s5T76q/irmeLm4ZuAMbWii4BLJVrmSML9lyLwCL8hMSO5RPdhTwvU9Nl1aUGyd70TkQ/Ejnhes7ZqD4fQ=="],
 
-    "@php-wasm/node-7-4": ["@php-wasm/node-7-4@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-/LHw4+LtTNsAvwSBD/4mSOzgVduMExq2JrQ2QbcFMbbTIZnQcjlAexEHoSIAGUkXIf0QfDPXB63W3F+srqgwkA=="],
+    "@php-wasm/node-7-4": ["@php-wasm/node-7-4@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-pb/a6kQb4WXLy7G0LGeNPdNw6kwIDZ6dDaGCdbuvDeDWKqi0pVMYBFXFFcwg13/xFM1a5dT+udtluZaaIJJNHw=="],
 
-    "@php-wasm/node-8-0": ["@php-wasm/node-8-0@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-jbz8Nm16naQbM9rUY4ibrctIvekQbTAtnZRF80hpxBwLIlKsCdcn6sOp6eIpuiRqPZ7KdLo4DYqgh7AeI6Sqww=="],
+    "@php-wasm/node-8-0": ["@php-wasm/node-8-0@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-jsRJEL2grbNZWTkidI2IEJIzre/FZHruIBOYf7KOC6h5dAUFQchX+yBYBh6EG7UBqhkisGKEPNFPuGRLrrFGxg=="],
 
-    "@php-wasm/node-8-1": ["@php-wasm/node-8-1@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-ivjIHBBomMf/ctOzSQn4uCmVwhPp9qGxrpTVCg0Yl16N8Ivm08w8oMWBZG1InUx/Uc7aTOYmiqlrA9r/yZkZ6A=="],
+    "@php-wasm/node-8-1": ["@php-wasm/node-8-1@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-AC/azBBAxhH3+Ygy6fun2442jiVnBltOxLCbW2BCZJG+Fm7K45xleb/gHNtB4NtN0mULx84aUO3pUmMdKHpYqg=="],
 
-    "@php-wasm/node-8-2": ["@php-wasm/node-8-2@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-ncvSAlXzUo9/3IYhLqSoQezleUMm+P3ZXCDvfn46lcmJFJJpPZ0KC7u50zsy1y3ZK5cAtTbqOt8t3pwevWx0kA=="],
+    "@php-wasm/node-8-2": ["@php-wasm/node-8-2@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-TPOeOF9kvrHmQoZEtaEh8oQPNx/rK83Y+8OhDXhM274t7rqToXOrIVxtiro0tDfryr0v6jdNNgi+FHjsnM0hqA=="],
 
-    "@php-wasm/node-8-3": ["@php-wasm/node-8-3@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-OoL7Z4oims8L8TkZcnlmhOaOHGEED7S3CPkRsBXKm29oGyjPTeKLb6Q7cd38RadDOA8ricbEP5k3Z+vcZTwvRA=="],
+    "@php-wasm/node-8-3": ["@php-wasm/node-8-3@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-4EDv+IXuAFJSOg3eXhAba80A07gnsdpV0I/YoFQKMjDI07pjnuXBfNiPPp9Ex7zvCNGl/iC6m2YrvSJGxtQGNQ=="],
 
-    "@php-wasm/node-8-4": ["@php-wasm/node-8-4@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-M+7J/scF/VoDtjA08Pn7CWIsdTqO7qIqpCWcrVmXUrXHsZ5jzEq6u1+rpaLdE81WqFcZcMTaUscFnIisK64IcQ=="],
+    "@php-wasm/node-8-4": ["@php-wasm/node-8-4@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-oTV7hi8EPb9DMeDVSw973gu3hc0Ku2zuBnq03MD3qcmPpfO6JuSvo3QQjBuRoHpbC8byVSMGrjX47BL4bwA/Nw=="],
 
-    "@php-wasm/node-8-5": ["@php-wasm/node-8-5@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "wasm-feature-detect": "1.8.0" } }, "sha512-l5IWZacufhw8GjWEHOczC0KdKky756SMAFLkZM/a4Zr0srycubL9TweswCOKNF9D9FYRHKqgzOVKb2EGEi5ing=="],
+    "@php-wasm/node-8-5": ["@php-wasm/node-8-5@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "wasm-feature-detect": "1.8.0" } }, "sha512-VPSNL07kxyPZdHjIMtTQ/RZDPMCGpTsg/SwnY1T6OGvTaAlo2XmhyMvbJlsh+I163y7XnVuwm5N5ze+9mWOMOA=="],
 
-    "@php-wasm/progress": ["@php-wasm/progress@3.1.65", "", { "dependencies": { "@php-wasm/logger": "3.1.65" } }, "sha512-pOzBAn2ZSkFCb6KuG2mlySjH8IY9z6JEfh3/qdi5Sy9H5K/ZP7cFCaNCyiauTWJ8+edq8K4vPoHRRSojVohQUA=="],
+    "@php-wasm/progress": ["@php-wasm/progress@3.1.66", "", { "dependencies": { "@php-wasm/logger": "3.1.66" } }, "sha512-P7xNQ/pTVpo8mAnlC9kqg1yqkHUu3PdHQd5W1pOQYFmKb+OpqimGx4DqgDlnC75RIIrUuRcE1YNroRG4ZqLhMg=="],
 
-    "@php-wasm/scopes": ["@php-wasm/scopes@3.1.65", "", {}, "sha512-rMwgZzWUorLZh4feVLof6g3FuAxyZzIGITV+TS6kusoLeqtZBmsnKqgY4zs1PxM8EnqruU7wuzb/iD+EDwvuZg=="],
+    "@php-wasm/scopes": ["@php-wasm/scopes@3.1.66", "", {}, "sha512-fgg1jh3Psue0SGEYnYSnqdFCBFbDNPa7s2kPhBu8ra1M6WpKp/B1l6uPFq+Q/Ua0bpId1ZGF1eCcYq1sNGM4bg=="],
 
-    "@php-wasm/stream-compression": ["@php-wasm/stream-compression@3.1.65", "", { "dependencies": { "@php-wasm/util": "3.1.65" } }, "sha512-+WA1Dib8asMo3Y6+6ESNtGVv0zy0jvp/MrjldyyPxXc2wwdeFMBSTJxsDgURvsJ+RvqvEh+C7ffTxDmClsbY+A=="],
+    "@php-wasm/stream-compression": ["@php-wasm/stream-compression@3.1.66", "", { "dependencies": { "@php-wasm/util": "3.1.66" } }, "sha512-2eiFCKFmYUKvh1eoQIOCb7lSXPDKVv0Lz8WBYW9SU/z6sf9yNfkFW2+aoVuxwsPJ/7K3XR19MuJ1VuOhNsYECA=="],
 
-    "@php-wasm/universal": ["@php-wasm/universal@3.1.65", "", { "dependencies": { "@php-wasm/logger": "3.1.65", "@php-wasm/progress": "3.1.65", "@php-wasm/stream-compression": "3.1.65", "@php-wasm/util": "3.1.65", "ini": "4.1.2" } }, "sha512-i5RvMrdMzOy1cU+QmeV2UQDDW2ns65GFTy+kkTit8/EDgT/Vv6KQq1vrIBwAE2Zs39RH5p3kv82D1aEKXVSWCg=="],
+    "@php-wasm/universal": ["@php-wasm/universal@3.1.66", "", { "dependencies": { "@php-wasm/logger": "3.1.66", "@php-wasm/progress": "3.1.66", "@php-wasm/stream-compression": "3.1.66", "@php-wasm/util": "3.1.66", "ini": "4.1.2" } }, "sha512-W1lwEFSzQQ1ScJx6FT66Tsor97Jl29WcCJ9uzGZCIuEC9NhTF6/Ao+a4z9c41g11iM7aJzdWVsgSmfw2wi9pag=="],
 
-    "@php-wasm/util": ["@php-wasm/util@3.1.65", "", {}, "sha512-LT66EP8FPDhjAiH4jsT++rTGCw9hTk9jCy3r6qUgIzfeWQiNfS2AFV6niC46l+7m+oecGa7XrNVfdPx2w7DcvQ=="],
+    "@php-wasm/util": ["@php-wasm/util@3.1.66", "", {}, "sha512-T5Y+VYo33a/Y/Yaowxrs2Pc7wacFy17O/sfmLvspAwSQ8PMB5I0QKYa7PnFYxBkpq4JsAg7y8+YRgMlCO1OLdg=="],
 
-    "@php-wasm/web-service-worker": ["@php-wasm/web-service-worker@3.1.65", "", { "dependencies": { "@php-wasm/scopes": "3.1.65", "@php-wasm/universal": "3.1.65" } }, "sha512-T3FCwDCnR4NfeXpopFq6aR5kppEUeQxJeSKZjQ+K6Em19586fK3ZhdNUP4eEDrwETmdu1KT6NW02SEhdXBX37w=="],
+    "@php-wasm/web-service-worker": ["@php-wasm/web-service-worker@3.1.66", "", { "dependencies": { "@php-wasm/scopes": "3.1.66", "@php-wasm/universal": "3.1.66" } }, "sha512-kpoWFFg0yzDkCdENgCmC5oWjA17m9cRWYs+TEISiOtT9w34rIbRy0WQHfGXJ7xBNUWqdhICl675feHUG77qwAw=="],
 
-    "@php-wasm/xdebug-bridge": ["@php-wasm/xdebug-bridge@3.1.65", "", { "dependencies": { "@php-wasm/logger": "3.1.65", "@php-wasm/universal": "3.1.65", "ws": "8.21.0", "xml2js": "0.6.2", "yargs": "17.7.2" }, "bin": { "xdebug-bridge": "xdebug-bridge.js" } }, "sha512-EgUJgqDVWVVTtUjfxvnYjRuEXGCid4XNM+X6l9EocgHZuxQlMnzeDjNwLSYjgfSZ2HWOM4uRDpmXGetHmxzpBw=="],
+    "@php-wasm/xdebug-bridge": ["@php-wasm/xdebug-bridge@3.1.66", "", { "dependencies": { "@php-wasm/logger": "3.1.66", "@php-wasm/universal": "3.1.66", "ws": "8.21.0", "xml2js": "0.6.2", "yargs": "17.7.2" }, "bin": { "xdebug-bridge": "xdebug-bridge.js" } }, "sha512-1UikZ69XcFjlhO8GqKuB4QRadDYv12wxQsB/vRVxl9xdT2t047Q764n/LlA/iFWXmuHniEQzwZ4aSEqEK48AWg=="],
 
     "@playwright/test": ["@playwright/test@1.65.1", "", { "dependencies": { "playwright": "1.65.1" }, "bin": { "playwright": "cli.js" } }, "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="],
 
@@ -198,17 +198,17 @@
 
     "@vue/shared": ["@vue/shared@3.5.46", "", {}, "sha512-P1WePbdzHrcIciWtmY2Im9EFhdakd3rZxYqvalOa3SfoxtF35Q8Uhmj1tKn6bWP4utcOpN8ao6BoJUItq0Uf+g=="],
 
-    "@wp-playground/blueprints": ["@wp-playground/blueprints@3.1.65", "", { "dependencies": { "@php-wasm/logger": "3.1.65", "@php-wasm/progress": "3.1.65", "@php-wasm/stream-compression": "3.1.65", "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65", "@php-wasm/web-service-worker": "3.1.65", "@wp-playground/common": "3.1.65", "@wp-playground/storage": "3.1.65", "@wp-playground/wordpress": "3.1.65", "ajv": "8.18.0" } }, "sha512-ExnIMMZuMovTukz/JRqGfeHwx3mup3NFXXKm3mvpUUlmS4FeYoYGcdq7HGo4qAX4idSV8sOv1e594tjF0RTcaQ=="],
+    "@wp-playground/blueprints": ["@wp-playground/blueprints@3.1.66", "", { "dependencies": { "@php-wasm/logger": "3.1.66", "@php-wasm/progress": "3.1.66", "@php-wasm/stream-compression": "3.1.66", "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66", "@php-wasm/web-service-worker": "3.1.66", "@wp-playground/common": "3.1.66", "@wp-playground/storage": "3.1.66", "@wp-playground/wordpress": "3.1.66", "ajv": "8.18.0" } }, "sha512-tcLF+INlwkRqK66Nb93rLx0tl7cBNc88adfTnZILY2HZD2F2s6QIpz4maDK5PuHc3z9Ia6UdbIN47BymwYnYQA=="],
 
-    "@wp-playground/cli": ["@wp-playground/cli@3.1.65", "", { "dependencies": { "@php-wasm/cli-util": "3.1.65", "@php-wasm/logger": "3.1.65", "@php-wasm/node": "3.1.65", "@php-wasm/progress": "3.1.65", "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65", "@php-wasm/xdebug-bridge": "3.1.65", "@wp-playground/blueprints": "3.1.65", "@wp-playground/common": "3.1.65", "@wp-playground/storage": "3.1.65", "@wp-playground/tools": "3.1.65", "@wp-playground/wordpress": "3.1.65", "express": "4.22.2", "fs-extra": "11.1.1", "tmp-promise": "3.0.3", "wasm-feature-detect": "1.8.0", "yargs": "17.7.2" }, "bin": { "wp-playground-cli": "wp-playground.js" } }, "sha512-EiNw0+aEXObcolX8dl+m4zGiAEgyNZTlzsOnaYAlM0sFVx5uQBl/y3gJ1z/qR6jCCd6w3MXQmedeoyyiHO4kzg=="],
+    "@wp-playground/cli": ["@wp-playground/cli@3.1.66", "", { "dependencies": { "@php-wasm/cli-util": "3.1.66", "@php-wasm/logger": "3.1.66", "@php-wasm/node": "3.1.66", "@php-wasm/progress": "3.1.66", "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66", "@php-wasm/xdebug-bridge": "3.1.66", "@wp-playground/blueprints": "3.1.66", "@wp-playground/common": "3.1.66", "@wp-playground/storage": "3.1.66", "@wp-playground/tools": "3.1.66", "@wp-playground/wordpress": "3.1.66", "express": "4.22.2", "fs-extra": "11.1.1", "tmp-promise": "3.0.3", "wasm-feature-detect": "1.8.0", "yargs": "17.7.2" }, "bin": { "wp-playground-cli": "wp-playground.js" } }, "sha512-u/y/yoCGCTwfapK6rv1oQskJofOGwn07c/kKl4Rn/+YgaVhjnyAhEaMoQb4S6wlhlLfuO9yePI5pcPDFWAY0IQ=="],
 
-    "@wp-playground/common": ["@wp-playground/common@3.1.65", "", { "dependencies": { "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65" } }, "sha512-0mEb2YUKLDX4YkTNLXmlt/wGko4GFpl2xoopl8qSZmWIxELqGDNPerTkRviI3SrrADailUFktkq+p2aM7aFNcw=="],
+    "@wp-playground/common": ["@wp-playground/common@3.1.66", "", { "dependencies": { "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66" } }, "sha512-C62qC8BL1DAQUy217E8Zup9OjRyCSuPXlkQdrXHdO1aNEbJC0DK0k78cr3PImYgsX6y44EqTpQCMZSC6GDRtGg=="],
 
-    "@wp-playground/storage": ["@wp-playground/storage@3.1.65", "", { "dependencies": { "@php-wasm/stream-compression": "3.1.65", "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65", "@zip.js/zip.js": "2.7.57", "isomorphic-git": "1.37.6", "octokit": "3.1.2", "pako": "^1.0.10", "sha.js": "2.4.12" } }, "sha512-S+bjBpO2tDJRd425rkKItFYsRAfgf7kGvGF1JyjauT5+gtKa7htlZxQcuviKXkvzDjY/z3Sd0ZfFnvIojHGn6w=="],
+    "@wp-playground/storage": ["@wp-playground/storage@3.1.66", "", { "dependencies": { "@php-wasm/stream-compression": "3.1.66", "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66", "@zip.js/zip.js": "2.7.57", "isomorphic-git": "1.37.6", "octokit": "3.1.2", "pako": "^1.0.10", "sha.js": "2.4.12" } }, "sha512-ym2+K8HZD5MrJPcuZ+ZztA0TXwlotEnjsI6EJGXWlqRF8Wp1+vdPZDQjQU0Zt1nln6cJviPIrkoJOqbF0fcB8A=="],
 
-    "@wp-playground/tools": ["@wp-playground/tools@3.1.65", "", { "dependencies": { "@php-wasm/node": "3.1.65", "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65", "@wp-playground/blueprints": "3.1.65", "@wp-playground/common": "3.1.65", "@wp-playground/wordpress": "3.1.65" } }, "sha512-DfBgCPMKo9trnOqfmGFquhRih30nhm0TVa4th6ZW7PCwBsSXwOUzGTrTV+xF4hITiUncdgULKyou6UklIg4q5Q=="],
+    "@wp-playground/tools": ["@wp-playground/tools@3.1.66", "", { "dependencies": { "@php-wasm/node": "3.1.66", "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66", "@wp-playground/blueprints": "3.1.66", "@wp-playground/common": "3.1.66", "@wp-playground/wordpress": "3.1.66" } }, "sha512-Y9eWDb3nWQtcPi/M7W8OhMc/BzQHLvydEOaVKjXMHbQ1mirsr2GEKxNx9J6eBFMH3yVodzICUVXtFVsU7Hx4vQ=="],
 
-    "@wp-playground/wordpress": ["@wp-playground/wordpress@3.1.65", "", { "dependencies": { "@php-wasm/logger": "3.1.65", "@php-wasm/universal": "3.1.65", "@php-wasm/util": "3.1.65", "@wp-playground/common": "3.1.65", "zstddec": "^0.2.0" } }, "sha512-rVUDYJNu/I0vaMjRoWP+co735dMu5IOoHENcwpmNRNuRo+u1lDVYxG8Oe3xKoNp4HOmUuVea1zpzhjJxim41qw=="],
+    "@wp-playground/wordpress": ["@wp-playground/wordpress@3.1.66", "", { "dependencies": { "@php-wasm/logger": "3.1.66", "@php-wasm/universal": "3.1.66", "@php-wasm/util": "3.1.66", "@wp-playground/common": "3.1.66", "zstddec": "^0.2.0" } }, "sha512-ZVfy/tTnveNSu0c8pB6GE2ekf4ra19IL5U6KSYQJji0OJq6hR15Af6mb4mucQBPWoxSox83zhbl6TK1OYVcfAg=="],
 
     "@zip.js/zip.js": ["@zip.js/zip.js@2.7.57", "", {}, "sha512-BtonQ1/jDnGiMed6OkV6rZYW78gLmLswkHOzyMrMb+CAR7CZO8phOHO6c2qw6qb1g1betN7kwEHhhZk30dv+NA=="],
 
