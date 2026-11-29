@@ -27,66 +27,13 @@ defaults:
     shell: bash
 
 jobs:
-  quality:
-    name: PHPCS + PHPStan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.4"
-          coverage: none
-          tools: composer:v2, cs2pr
-
-      - name: Validate composer.json
-        run: composer validate --no-check-publish
-
-      - name: Install dependencies
-        run: composer install --no-progress --prefer-dist --optimize-autoloader
-
-      - name: PHP_CodeSniffer
-        run: |
-          vendor/bin/phpcs -q --report=checkstyle \
-            --runtime-set ignore_warnings_on_exit 1 | cs2pr --graceful-warnings
-
-      - name: PHPStan
-        run: |
-          vendor/bin/phpstan analyse --memory-limit=1G \
-            --error-format=checkstyle | cs2pr
-
-  plugin-check:
-    name: Plugin Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.4"
-          coverage: none
-          tools: composer:v2
-
-      - name: Install production dependencies
-        run: >-
-          composer install --no-dev --no-progress --prefer-dist
-          --optimize-autoloader
-
-      - name: WordPress Plugin Check
-        uses: wordpress/plugin-check-action@v1
-        env:
-          WP_ENV_PHP_VERSION: "8.4"
-        with:
-          exclude-checks: |
-            late_escaping
-            plugin_review_phpcs
-            file_type
-            plugin_readme
-            plugin_updater
+  lint:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: oszuidwest/.github-templates/.github/workflows/wp-ci.yml@v3
+    with:
+      phpstan-memory-limit: 1G
 
   test:
     name: PHPUnit ${{ matrix.php }}
