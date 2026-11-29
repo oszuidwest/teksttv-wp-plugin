@@ -173,7 +173,7 @@ final class RssFeed
         if ($article === null) {
             return;
         }
-        self::render_element('title', html_entity_decode($article['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        self::render_element('title', Helpers::decode_entities($article['title']));
         if ($article['pages'] !== []) {
             self::render_element('content', implode("\n<hr />\n", array_map('wpautop', $article['pages'])), true);
         }

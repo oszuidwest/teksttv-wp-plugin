@@ -566,11 +566,19 @@ class Helpers
     }
 
     /**
+     * Decode HTML entities, including HTML5-only names such as `&apos;`.
+     */
+    public static function decode_entities(string $text): string
+    {
+        return html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
      * Decode HTML entities and trim, for feed fields that players render as text.
      */
     private static function plain_text(string $value): string
     {
-        $text = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = self::decode_entities($value);
 
         // `&nbsp;` decodes to U+00A0, which trim() keeps.
         return preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $text) ?? trim($text);

@@ -217,9 +217,9 @@ class AiGeneratorTest extends TestCase
 
     public function test_prepare_content_decodes_entities(): void
     {
-        $html = '<p>Caf&eacute; &amp; bar</p>';
+        $html = '<p>Caf&eacute; &amp; it&apos;s</p>';
         $result = AiGenerator::prepare_content($html);
-        $this->assertStringContainsString('Café & bar', $result);
+        $this->assertStringContainsString("Café & it's", $result);
     }
 
     public function test_prepare_content_normalizes_whitespace(): void
