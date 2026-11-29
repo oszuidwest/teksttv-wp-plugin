@@ -13,16 +13,16 @@
         "symfony/polyfill-intl-idn": "^1.38"
     },
     "require-dev": {
-        "squizlabs/php_codesniffer": "*",
-        "wp-coding-standards/wpcs": "*",
-        "phpcompatibility/phpcompatibility-wp": "*",
-        "dealerdirect/phpcodesniffer-composer-installer": "*",
-        "phpstan/phpstan": "^2.1",
-        "szepeviktor/phpstan-wordpress": "^2.0",
-        "phpstan/extension-installer": "^1.4",
-        "phpunit/phpunit": "^13.4",
         "brain/monkey": "^2.6",
-        "mockery/mockery": "^1.6"
+        "dealerdirect/phpcodesniffer-composer-installer": "*",
+        "mockery/mockery": "^1.6",
+        "phpcompatibility/phpcompatibility-wp": "*",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^13.4",
+        "squizlabs/php_codesniffer": "*",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-coding-standards/wpcs": "*"
     },
     "autoload-dev": {
         "psr-4": {
@@ -33,6 +33,22 @@
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true,
             "phpstan/extension-installer": true
-        }
+        },
+        "platform": {
+            "php": "8.4.1"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "lint": "phpcs",
+        "lint:fix": "phpcbf",
+        "stan": "phpstan analyse --memory-limit=1G",
+        "test": "phpunit",
+        "quality": [
+            "@lint",
+            "@stan",
+            "@test"
+        ],
+        "security": "composer audit --locked --no-interaction"
     }
 }

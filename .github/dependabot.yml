@@ -1,31 +1,35 @@
----
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
+  - package-ecosystem: "composer"
+    directory: "/"
     schedule:
-      interval: weekly
-      day: monday
-
-  - package-ecosystem: composer
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
+      interval: "weekly"
+      day: "monday"
     groups:
       all-dependencies:
         patterns:
           - "*"
     ignore:
       # PHPCS 4 is blocked by WPCS and PHPCompatibility. Remove once both allow it.
-      - dependency-name: squizlabs/php_codesniffer
+      - dependency-name: "squizlabs/php_codesniffer"
         update-types: ["version-update:semver-major"]
 
-  - package-ecosystem: bun
-    directory: /
+  - package-ecosystem: "bun"
+    directory: "/"
     schedule:
-      interval: weekly
-      day: monday
+      interval: "weekly"
+      day: "monday"
     groups:
-      dev-dependencies:
-        dependency-type: development
+      all-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      all-dependencies:
+        patterns:
+          - "*"
