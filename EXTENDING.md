@@ -160,7 +160,7 @@ add_filter(
 );
 ```
 
-Non-empty attribution is added to image data as `attribution`.
+Non-empty attribution is added to image data as `attribution`, as plain text: HTML entities such as `&amp;` are decoded and surrounding whitespace is trimmed.
 
 ## Primary category
 

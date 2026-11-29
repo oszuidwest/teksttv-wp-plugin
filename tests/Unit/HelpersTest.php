@@ -412,7 +412,7 @@ class HelpersTest extends TestCase
         Functions\expect('wp_get_attachment_caption')
             ->once()
             ->with(42)
-            ->andReturn('');
+            ->andReturn(' &nbsp; ');
         Functions\expect('apply_filters')->andReturnUsing(function ($tag, $value) {
             return $tag === 'teksttv_image_url' ? $value : '';
         });
@@ -422,16 +422,16 @@ class HelpersTest extends TestCase
         $this->assertSame(['url' => 'https://example.com/img.jpg'], $result);
     }
 
-    public function test_get_image_data_includes_both_caption_and_attribution(): void
+    public function test_get_image_data_includes_caption_and_attribution_as_plain_text(): void
     {
         Functions\expect('wp_get_attachment_image_url')->andReturn('https://example.com/img.jpg');
-        Functions\expect('wp_get_attachment_caption')->andReturn('Zonsondergang');
-        Functions\expect('apply_filters')->andReturn('Foto: ANP');
+        Functions\expect('wp_get_attachment_caption')->andReturn('Lode &amp; Nivek op &apos;Breda Barst&apos; ');
+        Functions\expect('apply_filters')->andReturn(' Caf&eacute; Boerke &#8211; BredaNu');
 
         $result = Helpers::get_image_data(42);
 
-        $this->assertSame('Zonsondergang', $result['caption']);
-        $this->assertSame('Foto: ANP', $result['attribution']);
+        $this->assertSame("Lode & Nivek op 'Breda Barst'", $result['caption']);
+        $this->assertSame('Café Boerke – BredaNu', $result['attribution']);
     }
 
     public function test_get_image_data_uses_custom_size(): void
