@@ -11,7 +11,7 @@ if (!is_plugin_active('teksttv/teksttv.php')) {
     throw new RuntimeException('The packaged TekstTV plugin is not active.');
 }
 
-foreach (['vendor/autoload.php', 'assets/admin.js'] as $required_file) {
+foreach (['vendor/autoload.php', 'assets/admin.js', 'LICENSE'] as $required_file) {
     if (!is_file(WP_PLUGIN_DIR . '/teksttv/' . $required_file)) {
         throw new RuntimeException('The packaged TekstTV plugin is missing ' . $required_file . '.');
     }
