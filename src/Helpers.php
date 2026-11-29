@@ -552,17 +552,28 @@ class Helpers
 
         $data = ['url' => $url];
 
-        $caption = wp_get_attachment_caption($attachment_id) ?: '';
-        if (!empty($caption)) {
+        $caption = self::plain_text((string) wp_get_attachment_caption($attachment_id));
+        if ($caption !== '') {
             $data['caption'] = $caption;
         }
 
-        $attribution = apply_filters('teksttv_image_attribution', '', $attachment_id);
-        if (!empty($attribution)) {
+        $attribution = self::plain_text((string) apply_filters('teksttv_image_attribution', '', $attachment_id));
+        if ($attribution !== '') {
             $data['attribution'] = $attribution;
         }
 
         return $data;
+    }
+
+    /**
+     * Decode HTML entities and trim, for feed fields that players render as text.
+     */
+    private static function plain_text(string $value): string
+    {
+        $text = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        // `&nbsp;` decodes to U+00A0, which trim() keeps.
+        return preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $text) ?? trim($text);
     }
 
     /**
