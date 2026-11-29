@@ -185,7 +185,7 @@ class PostMeta
         $content = preg_replace('/<br\s*\/?>/i', "\n", $content) ?? $content;
         $content = preg_replace('/<\/(?:p|li|div)>/i', "\n", $content) ?? $content;
         $content = wp_strip_all_tags($content);
-        $content = html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $content = Helpers::decode_entities($content);
         $content = preg_replace("/\r\n?/", "\n", $content) ?? $content;
 
         return preg_replace("/\n{3,}/", "\n\n", $content) ?? $content;

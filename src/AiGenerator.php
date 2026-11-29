@@ -325,7 +325,7 @@ class AiGenerator
         $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
 
         $text = wp_strip_all_tags($text);
-        $text = html_entity_decode($text, ENT_QUOTES, 'UTF-8');
+        $text = Helpers::decode_entities($text);
 
         $text = preg_replace('/[ \t]+/', ' ', $text);
         $text = preg_replace('/\n{3,}/', "\n\n", $text);
