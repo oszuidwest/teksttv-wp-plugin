@@ -13,8 +13,9 @@ updates:
       interval: weekly
       day: monday
     groups:
-      dev-dependencies:
-        dependency-type: development
+      all-dependencies:
+        patterns:
+          - "*"
 
   - package-ecosystem: bun
     directory: /
