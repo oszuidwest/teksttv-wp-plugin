@@ -34,9 +34,9 @@
         "qs": "^6.16.1"
     },
     "devDependencies": {
-        "@biomejs/biome": "2.6.8",
+        "@biomejs/biome": "2.6.9",
         "@playwright/test": "^1.65.0",
-        "@wp-playground/cli": "3.1.65",
+        "@wp-playground/cli": "3.1.66",
         "@types/bun": "1.4.5",
         "@types/sortablejs": "^1.15.9",
         "typescript": "7.0.2"
