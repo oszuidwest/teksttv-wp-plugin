@@ -3,6 +3,7 @@
 namespace TekstTV\Tests\Unit\Blocks\Loop;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Blocks\Loop\IframeLoopBlock;
 use TekstTV\Tests\Unit\TestCase;
 
@@ -24,72 +25,73 @@ class IframeLoopBlockTest extends TestCase
         $this->assertSame('https://example.com/embed', $result['url']);
     }
 
-    public function test_save_stores_name(): void
-    {
-        Functions\expect('esc_url_raw')->andReturnFirstArg();
-
-        $result = IframeLoopBlock::save(['name' => 'Weerdashboard', 'url' => 'https://example.com']);
-        $this->assertSame('Weerdashboard', $result['name']);
-    }
-
-    public function test_save_defaults_to_empty_name(): void
-    {
-        Functions\expect('esc_url_raw')->andReturnFirstArg();
-
-        $result = IframeLoopBlock::save(['url' => 'https://example.com']);
-        $this->assertSame('', $result['name']);
-    }
-
-    public function test_save_with_duration(): void
-    {
-        Functions\expect('esc_url_raw')->andReturnFirstArg();
-
-        $result = IframeLoopBlock::save(['url' => 'https://example.com', 'duration' => '45']);
-        $this->assertSame(45, $result['duration']);
-    }
-
-    public function test_save_omits_empty_duration(): void
-    {
-        Functions\expect('esc_url_raw')->andReturnFirstArg();
-
-        $result = IframeLoopBlock::save(['url' => 'https://example.com', 'duration' => '']);
-        $this->assertArrayNotHasKey('duration', $result);
-    }
-
-    public function test_save_defaults_to_empty_url(): void
-    {
-        Functions\expect('esc_url_raw')->once()->with('', ['http', 'https'])->andReturn('');
-
-        $result = IframeLoopBlock::save([]);
-        $this->assertSame('', $result['url']);
-    }
-
-    public function test_save_accepts_http_and_https_urls(): void
+    /**
+     * @param array<string, string> $raw
+     * @param array<string, string|int> $expected
+     */
+    #[DataProvider('saveProvider')]
+    public function test_save(array $raw, array $expected): void
     {
         self::passThroughUrlSanitization();
 
-        $this->assertSame('http://example.com/embed', IframeLoopBlock::save([
-            'url' => 'http://example.com/embed',
-        ])['url']);
-        $this->assertSame('https://example.com/embed', IframeLoopBlock::save([
-            'url' => 'https://example.com/embed',
-        ])['url']);
+        $this->assertSame($expected, IframeLoopBlock::save($raw));
     }
 
-    public function test_save_rejects_unsupported_or_invalid_urls(): void
+    /**
+     * @return array<string, array{array<string, string>, array<string, string|int>}>
+     */
+    public static function saveProvider(): array
+    {
+        return [
+            'name is stored' => [
+                ['name' => 'Weerdashboard', 'url' => 'https://example.com'],
+                ['name' => 'Weerdashboard', 'url' => 'https://example.com'],
+            ],
+            'missing name defaults to empty' => [
+                ['url' => 'https://example.com'],
+                ['name' => '', 'url' => 'https://example.com'],
+            ],
+            'http url is accepted' => [
+                ['url' => 'http://example.com/embed'],
+                ['name' => '', 'url' => 'http://example.com/embed'],
+            ],
+            'duration is stored' => [
+                ['url' => 'https://example.com', 'duration' => '45'],
+                ['name' => '', 'url' => 'https://example.com', 'duration' => 45],
+            ],
+            'empty duration is omitted' => [
+                ['url' => 'https://example.com', 'duration' => ''],
+                ['name' => '', 'url' => 'https://example.com'],
+            ],
+            'missing url defaults to empty' => [[], ['name' => '', 'url' => '']],
+        ];
+    }
+
+    #[DataProvider('unsupportedUrlProvider')]
+    public function test_save_rejects_unsupported_or_invalid_url(string $url): void
     {
         self::passThroughUrlSanitization();
 
-        foreach (['ftp://example.com/file', 'javascript:alert(1)', '/relative', 'https://', 'not a url'] as $url) {
-            $this->assertSame('', IframeLoopBlock::save(['url' => $url])['url'], $url);
-        }
+        $this->assertSame('', IframeLoopBlock::save(['url' => $url])['url']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsupportedUrlProvider(): array
+    {
+        return [
+            'ftp scheme' => ['ftp://example.com/file'],
+            'javascript scheme' => ['javascript:alert(1)'],
+            'relative path' => ['/relative'],
+            'scheme without host' => ['https://'],
+            'not a url' => ['not a url'],
+        ];
     }
 
     public function test_build_returns_empty_when_no_url(): void
     {
         self::passThroughUrlSanitization();
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
 
         $this->assertSame([], IframeLoopBlock::build(['url' => '   ']));
     }
@@ -97,8 +99,6 @@ class IframeLoopBlockTest extends TestCase
     public function test_build_returns_slide_with_custom_duration(): void
     {
         self::passThroughUrlSanitization();
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
 
         $block = ['name' => 'Weerdashboard', 'url' => 'https://example.com/embed', 'duration' => 45];
         $result = IframeLoopBlock::build($block);
@@ -114,8 +114,6 @@ class IframeLoopBlockTest extends TestCase
     public function test_build_uses_default_duration(): void
     {
         self::passThroughUrlSanitization();
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')->once()->with('teksttv_duration_iframe', 30)->andReturn(30);
 
         $result = IframeLoopBlock::build(['url' => 'https://example.com/embed']);
@@ -123,12 +121,11 @@ class IframeLoopBlockTest extends TestCase
         $this->assertSame(30000, $result[0]['duration']);
     }
 
-    public function test_build_rejects_previously_stored_unsupported_urls(): void
+    #[DataProvider('unsupportedUrlProvider')]
+    public function test_build_rejects_previously_stored_unsupported_url(string $url): void
     {
         self::passThroughUrlSanitization();
 
-        foreach (['ftp://example.com/file', 'javascript:alert(1)', '/relative', 'https://', 'not a url'] as $url) {
-            $this->assertSame([], IframeLoopBlock::build(['url' => $url]), $url);
-        }
+        $this->assertSame([], IframeLoopBlock::build(['url' => $url]));
     }
 }

@@ -3,6 +3,7 @@
 namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\AiGenerator;
 use TekstTV\RestApi;
 
@@ -94,28 +95,32 @@ class RestApiTest extends TestCase
         $this->assertErrorStatus(403, RestApi::generate_content($request));
     }
 
-    public function test_generate_content_returns_503_when_ai_unsupported(): void
+    /** @return array<string, array{bool}> */
+    public static function unavailableAi(): array
     {
-        self::stubOptions();
-        Functions\when('wp_supports_ai')->justReturn(false);
-
-        $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'title']));
-
-        $this->assertErrorStatus(503, $response);
-        $this->assertNotSame('', $response->get_error_message());
+        return [
+            'AI disabled in WordPress' => [false],
+            'no provider supports the prompt' => [true],
+        ];
     }
 
-    public function test_generate_content_returns_503_when_no_provider_supports_the_prompt(): void
+    #[DataProvider('unavailableAi')]
+    public function test_generate_content_returns_503_when_ai_is_unavailable(bool $wp_supports_ai): void
     {
         self::stubOptions();
-        Functions\when('wp_supports_ai')->justReturn(true);
-        Functions\when('wp_ai_client_prompt')->justReturn(self::mockUnsupportedAiBuilder());
+        Functions\when('wp_supports_ai')->justReturn($wp_supports_ai);
+        if ($wp_supports_ai) {
+            Functions\when('wp_ai_client_prompt')->justReturn(self::mockUnsupportedAiBuilder());
+        } else {
+            Functions\expect('wp_ai_client_prompt')->never();
+        }
         Functions\expect('get_post')->never();
 
         $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'title']));
 
         $this->assertErrorStatus(503, $response);
         $this->assertSame('teksttv_ai_unavailable', $response->get_error_code());
+        $this->assertNotSame('', $response->get_error_message());
     }
 
     public function test_generate_content_returns_403_without_edit_post_and_skips_rate_limit(): void
@@ -157,7 +162,7 @@ class RestApiTest extends TestCase
         $this->assertErrorStatus(429, $response);
     }
 
-    public function test_generate_content_both_succeeds_when_two_quota_slots_remain(): void
+    public function test_generate_content_both_returns_title_and_body_when_two_quota_slots_remain(): void
     {
         self::stubHappyPath();
         Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE - 2);
@@ -169,7 +174,7 @@ class RestApiTest extends TestCase
             }
         );
         Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
-        Functions\when('update_post_meta')->justReturn(true);
+        Functions\expect('update_post_meta')->twice();
 
         $body_text = implode(' ', array_fill(0, 50, 'woord'));
         Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder('Korte kop', $body_text));
@@ -178,6 +183,10 @@ class RestApiTest extends TestCase
 
         $this->assertSame(200, $response->get_status());
         $this->assertSame(AiGenerator::REQUESTS_PER_MINUTE, $reserved_count);
+        $data = $response->get_data();
+        $this->assertSame('Korte kop', $data['title']);
+        $this->assertSame($body_text . '.', $data['body']);
+        $this->assertArrayNotHasKey('warning', $data);
     }
 
     public function test_generate_content_both_returns_429_when_only_one_quota_slot_remains(): void
@@ -297,25 +306,6 @@ class RestApiTest extends TestCase
         $this->assertSame(['content' => $normalized_body], $response->get_data());
     }
 
-    public function test_generate_content_both_returns_title_and_body_shape(): void
-    {
-        self::stubHappyPath();
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
-        Functions\expect('update_post_meta')->twice();
-
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
-        $builder = self::mockAiBuilder('Korte kop', $body_text);
-        Functions\when('wp_ai_client_prompt')->justReturn($builder);
-
-        $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'both']));
-
-        $this->assertSame(200, $response->get_status());
-        $data = $response->get_data();
-        $this->assertSame('Korte kop', $data['title']);
-        $this->assertSame($body_text . '.', $data['body']);
-        $this->assertArrayNotHasKey('warning', $data);
-    }
-
     public function test_generate_content_forwards_has_photo_to_the_generator(): void
     {
         self::stubHappyPath(['teksttv_ai_prompts' => [
@@ -373,7 +363,7 @@ class RestApiTest extends TestCase
     }
 
     /** @param list<string> $caps */
-    #[\PHPUnit\Framework\Attributes\DataProvider('imageDataGrants')]
+    #[DataProvider('imageDataGrants')]
     public function test_image_data_needs_media_access_and_a_tekst_tv_capability(array $caps, bool $expected): void
     {
         self::stubOptions(['teksttv_features' => ['messages']]);

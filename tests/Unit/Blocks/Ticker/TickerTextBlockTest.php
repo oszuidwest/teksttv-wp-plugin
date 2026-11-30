@@ -13,13 +13,9 @@ class TickerTextBlockTest extends TestCase
         $this->assertSame(['message' => 'Breaking news'], $result);
     }
 
-    public function test_save_returns_null_for_empty(): void
+    public function test_save_returns_null_for_no_message(): void
     {
         $this->assertNull(TickerTextBlock::save(['message' => '']));
-    }
-
-    public function test_save_returns_null_for_missing(): void
-    {
         $this->assertNull(TickerTextBlock::save([]));
     }
 
@@ -35,7 +31,7 @@ class TickerTextBlockTest extends TestCase
         $this->assertSame([], TickerTextBlock::build([], 'tv1'));
     }
 
-    public function test_build_returns_trimmed_message_passthrough(): void
+    public function test_build_passes_message_through_without_trimming(): void
     {
         $result = TickerTextBlock::build(['message' => '  spaced  '], 'tv1');
         $this->assertSame([['message' => '  spaced  ']], $result);

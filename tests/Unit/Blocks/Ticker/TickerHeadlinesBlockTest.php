@@ -2,57 +2,38 @@
 
 namespace TekstTV\Tests\Unit\Blocks\Ticker;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Blocks\Ticker\TickerHeadlinesBlock;
 use TekstTV\Tests\Unit\TestCase;
 
 class TickerHeadlinesBlockTest extends TestCase
 {
-    public function test_save_defaults(): void
+    /**
+     * @param array<string, mixed> $raw
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('saveProvider')]
+    public function test_save(array $raw, array $expected): void
     {
-        $result = TickerHeadlinesBlock::save([]);
-        $this->assertSame(5, $result['count']);
-        $this->assertArrayNotHasKey('prefix', $result);
+        $this->assertSame($expected, TickerHeadlinesBlock::save($raw));
     }
 
-    public function test_save_clamps_count(): void
+    /**
+     * @return array<string, array{array<string, mixed>, array<string, mixed>}>
+     */
+    public static function saveProvider(): array
     {
-        $result = TickerHeadlinesBlock::save(['count' => '99']);
-        $this->assertSame(20, $result['count']);
-
-        $result = TickerHeadlinesBlock::save(['count' => '0']);
-        $this->assertSame(1, $result['count']);
+        return [
+            'defaults to five headlines without prefix' => [[], ['count' => 5]],
+            'count is clamped to max' => [['count' => '99'], ['count' => 20]],
+            'count is clamped to min' => [['count' => '0'], ['count' => 1]],
+            'prefix is stored' => [['prefix' => 'Nieuws:'], ['count' => 5, 'prefix' => 'Nieuws:']],
+            'empty prefix is omitted' => [['prefix' => ''], ['count' => 5]],
+            'taxonomy filters are stored' => [
+                ['count' => '3', 'taxonomy_filters' => ['category' => ['1']]],
+                ['count' => 3, 'taxonomy_filters' => ['category' => [1]]],
+            ],
+            'empty taxonomy filters are omitted' => [['taxonomy_filters' => ['category' => ['0']]], ['count' => 5]],
+        ];
     }
-
-    public function test_save_with_prefix(): void
-    {
-        $result = TickerHeadlinesBlock::save(['prefix' => 'Nieuws:']);
-        $this->assertSame('Nieuws:', $result['prefix']);
-    }
-
-    public function test_save_omits_empty_prefix(): void
-    {
-        $result = TickerHeadlinesBlock::save(['prefix' => '']);
-        $this->assertArrayNotHasKey('prefix', $result);
-    }
-
-    public function test_save_with_taxonomy_filters(): void
-    {
-        $result = TickerHeadlinesBlock::save([
-            'count' => '3',
-            'taxonomy_filters' => ['category' => ['1']],
-        ]);
-
-        $this->assertArrayHasKey('taxonomy_filters', $result);
-        $this->assertSame([1], $result['taxonomy_filters']['category']);
-    }
-
-    public function test_save_omits_empty_taxonomy_filters(): void
-    {
-        $result = TickerHeadlinesBlock::save([
-            'taxonomy_filters' => ['category' => ['0']],
-        ]);
-
-        $this->assertArrayNotHasKey('taxonomy_filters', $result);
-    }
-
 }

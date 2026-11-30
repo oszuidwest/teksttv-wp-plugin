@@ -7,23 +7,27 @@ use TekstTV\OpenWeatherProvider;
 
 class OpenWeatherProviderTest extends TestCase
 {
-
-    public function test_fetch_returns_cached_result(): void
+    public function test_fetch_returns_cached_result_per_api_key(): void
     {
         $cached_data = ['city' => 'Breda', 'days' => [['temp_min' => 8]]];
 
-        Functions\expect('sanitize_title')->andReturn('bredanl');
+        Functions\when('sanitize_title')->justReturn('bredanl');
+        $keys = [];
         Functions\expect('get_transient')
-            ->once()
-            ->with('teksttv_weather_' . substr(md5('test-api-key'), 0, 8) . '_bredanl')
-            ->andReturn($cached_data);
+            ->twice()
+            ->andReturnUsing(static function (string $key) use (&$keys, $cached_data): array {
+                $keys[] = $key;
+                return $cached_data;
+            });
+        Functions\expect('wp_remote_get')->never();
 
-        $provider = new OpenWeatherProvider('test-api-key');
-        $result = $provider->fetch('Breda,NL');
+        $this->assertSame($cached_data, (new OpenWeatherProvider('test-api-key'))->fetch('Breda,NL'));
+        (new OpenWeatherProvider('other-api-key'))->fetch('Breda,NL');
 
-        $this->assertSame($cached_data, $result);
+        $this->assertStringContainsString('bredanl', $keys[0]);
+        // Each API key gets its own cache entry.
+        $this->assertNotSame($keys[0], $keys[1]);
     }
-
 
     public function test_fetch_returns_null_when_geocode_fails(): void
     {
@@ -32,7 +36,8 @@ class OpenWeatherProviderTest extends TestCase
         Functions\when('is_wp_error')->justReturn(false);
         Functions\when('wp_remote_retrieve_body')->justReturn('[]');
         Functions\when('wp_remote_get')->justReturn(['body' => '[]']);
-        Functions\when('error_log')->justReturn(true);
+        // Null must come from the checked failure, not from the exception catch.
+        Functions\expect('error_log')->never();
 
         Functions\when('get_transient')->alias(function (string $key) {
             return false;
@@ -44,7 +49,6 @@ class OpenWeatherProviderTest extends TestCase
         $this->assertNull($result);
     }
 
-
     public function test_fetch_returns_null_when_api_returns_error(): void
     {
         Functions\when('sanitize_title')->justReturn('bredanl');
@@ -52,7 +56,8 @@ class OpenWeatherProviderTest extends TestCase
         Functions\when('is_wp_error')->justReturn(false);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(401);
         Functions\when('wp_remote_get')->justReturn(['response' => ['code' => 401]]);
-        Functions\when('error_log')->justReturn(true);
+        // Null must come from the checked failure, not from the exception catch.
+        Functions\expect('error_log')->never();
 
         Functions\when('get_transient')->alias(function (string $key) {
             if ($key === 'teksttv_geo_bredanl') {
@@ -66,7 +71,6 @@ class OpenWeatherProviderTest extends TestCase
 
         $this->assertNull($result);
     }
-
 
     public function test_fetch_returns_null_on_http_error(): void
     {
@@ -87,14 +91,14 @@ class OpenWeatherProviderTest extends TestCase
         Functions\expect('wp_remote_get')->andReturn($wp_error);
         Functions\expect('is_wp_error')->andReturn(true);
 
-        Functions\expect('error_log')->andReturn(true);
+        // Null must come from the checked failure, not from the exception catch.
+        Functions\expect('error_log')->never();
 
         $provider = new OpenWeatherProvider('test-key');
         $result = $provider->fetch('Breda,NL');
 
         $this->assertNull($result);
     }
-
 
     public function test_fetch_returns_weather_data_on_success(): void
     {
@@ -119,7 +123,6 @@ class OpenWeatherProviderTest extends TestCase
         Functions\when('wp_remote_get')->justReturn(['body' => $response_body]);
         Functions\when('wp_timezone')->justReturn(new \DateTimeZone('Europe/Amsterdam'));
         Functions\when('set_transient')->justReturn(true);
-        Functions\when('error_log')->justReturn(true);
 
         // Reuse cached geocoding after a weather miss.
         Functions\when('get_transient')->alias(function (string $key) {

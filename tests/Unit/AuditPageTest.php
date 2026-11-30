@@ -8,11 +8,15 @@ use TekstTV\AuditPage;
 
 class AuditPageTest extends TestCase
 {
-    public function test_register_menu_adds_audit_without_model_discovery(): void
+    /**
+     * @param list<string> $features
+     */
+    #[DataProvider('menuAccess')]
+    public function test_register_menu(bool $can_manage_teksttv, array $features, int $expected_pages): void
     {
-        $this->stubMenuAccess();
+        $this->stubMenuAccess($can_manage_teksttv, $features);
         Functions\expect('add_submenu_page')
-            ->once()
+            ->times($expected_pages)
             ->with(
                 'teksttv',
                 'AI-audit',
@@ -25,70 +29,55 @@ class AuditPageTest extends TestCase
         AuditPage::register_menu();
     }
 
-    public function test_register_menu_skips_audit_when_ai_is_off(): void
+    /**
+     * @return array<string, array{bool, list<string>, int}>
+     */
+    public static function menuAccess(): array
     {
-        $this->stubMenuAccess(features: []);
-        Functions\expect('add_submenu_page')->never();
-
-        AuditPage::register_menu();
-    }
-
-    public function test_register_menu_skips_audit_and_ai_discovery_without_capability(): void
-    {
-        $this->stubMenuAccess(false);
-        Functions\expect('add_submenu_page')->never();
-
-        AuditPage::register_menu();
-    }
-
-    public function test_selected_month_accepts_valid_query_value(): void
-    {
-        $_GET['month'] = '2026-08';
-
-        $this->assertSame(
-            ['month' => '2026-08', 'invalid' => false],
-            self::callPrivate(AuditPage::class, 'selected_month')
-        );
-    }
-
-    public function test_selected_month_defaults_without_flagging_when_absent(): void
-    {
-        Functions\expect('current_datetime')->once()->andReturn(new \DateTimeImmutable('2026-08-16'));
-        unset($_GET['month']);
-
-        $this->assertSame(
-            ['month' => '2026-08', 'invalid' => false],
-            self::callPrivate(AuditPage::class, 'selected_month')
-        );
-    }
-
-    #[DataProvider('invalidMonths')]
-    public function test_selected_month_falls_back_and_flags_invalid_query_value(mixed $month): void
-    {
-        Functions\expect('current_datetime')->once()->andReturn(new \DateTimeImmutable('2026-08-16'));
-        $_GET['month'] = $month;
-
-        $this->assertSame(
-            ['month' => '2026-08', 'invalid' => true],
-            self::callPrivate(AuditPage::class, 'selected_month')
-        );
+        return [
+            'adds audit without model discovery' => [true, ['ai_generate'], 1],
+            'skips audit when AI is off' => [true, [], 0],
+            'skips audit and AI discovery without capability' => [false, ['ai_generate'], 0],
+        ];
     }
 
     /**
-     * @return array<string, array{mixed}>
+     * @param array{month: string, invalid: bool} $expected
      */
-    public static function invalidMonths(): array
+    #[DataProvider('monthQueries')]
+    public function test_selected_month(mixed $month, array $expected): void
     {
-        return [
-            'out-of-range month' => ['2026-13'],
-            'month zero' => ['2026-00'],
-            'year zero' => ['0000-01'],
-            'non-padded month' => ['2026-8'],
-            'wrong separator' => ['2026/08'],
-            'trailing content' => ['2026-08-extra'],
-            'array' => [['2026-08']],
-            'NUL byte' => ["2026-08\0"],
+        Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-08-16'));
+        if ($month === null) {
+            unset($_GET['month']);
+        } else {
+            $_GET['month'] = $month;
+        }
+
+        $this->assertSame($expected, self::callPrivate(AuditPage::class, 'selected_month'));
+    }
+
+    /**
+     * @return iterable<string, array{mixed, array{month: string, invalid: bool}}>
+     */
+    public static function monthQueries(): iterable
+    {
+        yield 'valid query value is accepted' => ['2026-03', ['month' => '2026-03', 'invalid' => false]];
+        yield 'absent value defaults without flagging' => [null, ['month' => '2026-08', 'invalid' => false]];
+
+        $invalid = [
+            'out-of-range month' => '2026-13',
+            'month zero' => '2026-00',
+            'year zero' => '0000-01',
+            'non-padded month' => '2026-8',
+            'wrong separator' => '2026/08',
+            'trailing content' => '2026-08-extra',
+            'array' => ['2026-08'],
+            'NUL byte' => "2026-08\0",
         ];
+        foreach ($invalid as $name => $month) {
+            yield 'invalid value falls back and is flagged: ' . $name => [$month, ['month' => '2026-08', 'invalid' => true]];
+        }
     }
 
     public function test_month_query_selects_posts_modified_in_the_month(): void
@@ -105,7 +94,6 @@ class AuditPageTest extends TestCase
         ], $args['date_query'][0]);
     }
 
-
     public function test_corrupt_meta_counts_as_empty_text(): void
     {
         $meta = ['_teksttv_ai_title' => ['kop'], '_teksttv_title' => 'kop', '_teksttv_ai_body' => 'tekst', '_teksttv_content' => new \stdClass()];
@@ -117,95 +105,74 @@ class AuditPageTest extends TestCase
         );
     }
 
-    public function test_compare_returns_no_ai_when_ai_version_empty(): void
+    #[DataProvider('comparisons')]
+    public function test_compare(string $ai_version, string $current_version, string $expected): void
     {
-        $result = AuditPage::compare('', 'current text');
-        $this->assertSame('no_ai', $result);
+        $this->assertSame($expected, AuditPage::compare($ai_version, $current_version));
     }
 
-    public function test_compare_returns_unmodified_when_same(): void
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function comparisons(): array
     {
-        $result = AuditPage::compare('ai text', 'ai text');
-        $this->assertSame('unmodified', $result);
-    }
-
-    public function test_compare_returns_unmodified_ignoring_whitespace(): void
-    {
-        $result = AuditPage::compare('  ai text  ', 'ai text');
-        $this->assertSame('unmodified', $result);
-    }
-
-    public function test_compare_returns_modified_when_different(): void
-    {
-        $result = AuditPage::compare('ai text', 'edited text');
-        $this->assertSame('modified', $result);
-    }
-
-    public function test_compare_returns_no_ai_when_both_empty(): void
-    {
-        $result = AuditPage::compare('', '');
-        $this->assertSame('no_ai', $result);
-    }
-
-
-    public function test_compute_stats_returns_zeros_for_empty_array(): void
-    {
-        $result = AuditPage::compute_stats([]);
-        $this->assertSame(0, $result['title_modified_pct']);
-        $this->assertSame(0, $result['body_modified_pct']);
-        $this->assertSame(0, $result['any_modified_pct']);
-    }
-
-    public function test_compute_stats_all_unmodified(): void
-    {
-        $posts = [
-            ['title_status' => 'unmodified', 'body_status' => 'unmodified'],
-            ['title_status' => 'unmodified', 'body_status' => 'unmodified'],
+        return [
+            'no AI when AI version is empty' => ['', 'current text', 'no_ai'],
+            'no AI when both are empty' => ['', '', 'no_ai'],
+            'unmodified when same' => ['ai text', 'ai text', 'unmodified'],
+            'unmodified ignoring whitespace' => ['  ai text  ', 'ai text', 'unmodified'],
+            'modified when different' => ['ai text', 'edited text', 'modified'],
         ];
-        $result = AuditPage::compute_stats($posts);
-        $this->assertSame(0.0, $result['title_modified_pct']);
-        $this->assertSame(0.0, $result['body_modified_pct']);
-        $this->assertSame(0.0, $result['any_modified_pct']);
     }
 
-    public function test_compute_stats_mixed(): void
+    /**
+     * @param list<array{title_status: string, body_status: string}> $posts
+     * @param array{title_modified_pct: int|float, body_modified_pct: int|float, any_modified_pct: int|float} $expected
+     */
+    #[DataProvider('statsCases')]
+    public function test_compute_stats(array $posts, array $expected): void
     {
-        $posts = [
-            ['title_status' => 'modified', 'body_status' => 'unmodified'],
-            ['title_status' => 'unmodified', 'body_status' => 'modified'],
-            ['title_status' => 'no_ai', 'body_status' => 'no_ai'],
-            ['title_status' => 'modified', 'body_status' => 'modified'],
+        $this->assertSame($expected, AuditPage::compute_stats($posts));
+    }
+
+    /**
+     * @return array<string, array{list<array{title_status: string, body_status: string}>, array<string, int|float>}>
+     */
+    public static function statsCases(): array
+    {
+        return [
+            'zeros for empty array' => [
+                [],
+                ['title_modified_pct' => 0, 'body_modified_pct' => 0, 'any_modified_pct' => 0],
+            ],
+            'all unmodified' => [
+                [
+                    ['title_status' => 'unmodified', 'body_status' => 'unmodified'],
+                    ['title_status' => 'unmodified', 'body_status' => 'unmodified'],
+                ],
+                ['title_modified_pct' => 0.0, 'body_modified_pct' => 0.0, 'any_modified_pct' => 0.0],
+            ],
+            'mixed' => [
+                [
+                    ['title_status' => 'modified', 'body_status' => 'unmodified'],
+                    ['title_status' => 'unmodified', 'body_status' => 'modified'],
+                    ['title_status' => 'no_ai', 'body_status' => 'no_ai'],
+                    ['title_status' => 'modified', 'body_status' => 'modified'],
+                ],
+                ['title_modified_pct' => 50.0, 'body_modified_pct' => 50.0, 'any_modified_pct' => 75.0],
+            ],
+            'all modified' => [
+                [['title_status' => 'modified', 'body_status' => 'modified']],
+                ['title_modified_pct' => 100.0, 'body_modified_pct' => 100.0, 'any_modified_pct' => 100.0],
+            ],
+            'rounds uneven ratio' => [
+                array_merge(
+                    [['title_status' => 'no_ai', 'body_status' => 'modified']],
+                    array_fill(0, 50, ['title_status' => 'no_ai', 'body_status' => 'unmodified'])
+                ),
+                ['title_modified_pct' => 0.0, 'body_modified_pct' => 2.0, 'any_modified_pct' => 2.0],
+            ],
         ];
-        $result = AuditPage::compute_stats($posts);
-
-        $this->assertSame(50.0, $result['title_modified_pct']);
-        $this->assertSame(50.0, $result['body_modified_pct']);
-        $this->assertSame(75.0, $result['any_modified_pct']);
-    }
-
-    public function test_compute_stats_all_modified(): void
-    {
-        $posts = [
-            ['title_status' => 'modified', 'body_status' => 'modified'],
-        ];
-        $result = AuditPage::compute_stats($posts);
-        $this->assertSame(100.0, $result['title_modified_pct']);
-        $this->assertSame(100.0, $result['body_modified_pct']);
-        $this->assertSame(100.0, $result['any_modified_pct']);
-    }
-
-    public function test_compute_stats_rounds_uneven_ratio(): void
-    {
-        $posts = [['title_status' => 'no_ai', 'body_status' => 'modified']];
-        for ($i = 0; $i < 50; $i++) {
-            $posts[] = ['title_status' => 'no_ai', 'body_status' => 'unmodified'];
-        }
-
-        $result = AuditPage::compute_stats($posts);
-
-        $this->assertSame(0.0, $result['title_modified_pct']);
-        $this->assertSame(2.0, $result['body_modified_pct']);
-        $this->assertSame(2.0, $result['any_modified_pct']);
     }
 
     /**

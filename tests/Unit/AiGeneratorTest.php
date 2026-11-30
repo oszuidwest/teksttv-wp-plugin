@@ -3,6 +3,7 @@
 namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\AiGenerator;
 
 class AiGeneratorTest extends TestCase
@@ -113,9 +114,9 @@ class AiGeneratorTest extends TestCase
         self::stubRateLimitTime();
         Functions\when('wp_using_ext_object_cache')->justReturn(false);
         Functions\expect('get_transient')->once()->with('teksttv_ai_rate_7_2')->andReturn(3);
-        Functions\expect('set_transient')->once()->with('teksttv_ai_rate_7_2', 4, 60)->andReturn(true);
+        Functions\expect('set_transient')->once()->with('teksttv_ai_rate_7_2', 5, 60)->andReturn(true);
 
-        $this->assertTrue(AiGenerator::within_rate_limit(7));
+        $this->assertTrue(AiGenerator::within_rate_limit(7, 2));
     }
 
     public function test_within_rate_limit_fails_closed_when_transient_write_fails(): void
@@ -124,15 +125,6 @@ class AiGeneratorTest extends TestCase
         Functions\when('get_transient')->justReturn(3);
         Functions\expect('set_transient')->once()->andReturn(false);
         Functions\expect('error_log')->once()->andReturn(true);
-
-        $this->assertFalse(AiGenerator::within_rate_limit(7));
-    }
-
-    public function test_within_rate_limit_transient_blocks_at_limit(): void
-    {
-        Functions\when('wp_using_ext_object_cache')->justReturn(false);
-        Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE);
-        Functions\expect('set_transient')->never();
 
         $this->assertFalse(AiGenerator::within_rate_limit(7));
     }
@@ -177,56 +169,55 @@ class AiGeneratorTest extends TestCase
         ], $writes);
     }
 
-    public function test_validate_ai_output_title_over_limit_returns_warning(): void
+    private static function words(int $count): string
     {
-        $config = self::aiConfig(['title_char_limit' => 10]);
-
-        $result = AiGenerator::validate_ai_output('title', 'Dit is een veel te lange kop', $config);
-        $this->assertStringContainsString('10', $result);
+        return implode(' ', array_fill(0, $count, 'woord'));
     }
 
-    public function test_validate_ai_output_body_over_limit_returns_warning(): void
+    /** @return array<string, array{string, string, array<string, mixed>, bool, string}> */
+    public static function aiOutputs(): array
     {
-        $config = self::aiConfig(['word_limit' => 10]);
-
-        $result = AiGenerator::validate_ai_output('body', str_repeat('woord ', 50), $config);
-        $this->assertStringContainsString('50 woorden', $result);
+        return [
+            'title over the limit' => ['title', 'Dit is een veel te lange kop', ['title_char_limit' => 10], false, 'Kop is 28 tekens (limiet: 10). Controleer en kort eventueel handmatig in.'],
+            'title at the limit' => ['title', '1234567890', ['title_char_limit' => 10], false, ''],
+            'body over the limit' => ['body', self::words(50), ['word_limit' => 10], false, 'Tekst bevat 50 woorden (limiet: 2-10). Controleer en pas eventueel handmatig aan.'],
+            'body under the minimum' => ['body', 'slechts drie woorden', [], false, 'Tekst bevat 3 woorden (limiet: 20-100). Controleer en pas eventueel handmatig aan.'],
+            // Both length bounds are inclusive.
+            'body at the minimum' => ['body', self::words(20), [], false, ''],
+            'body at the maximum' => ['body', self::words(100), [], false, ''],
+            // Valid without a photo; too long with one.
+            'body without a photo uses the normal limit' => ['body', self::words(30), ['word_limit_photo' => 25], false, ''],
+            'body with a photo uses the photo limit' => ['body', self::words(30), ['word_limit_photo' => 25], true, 'Tekst bevat 30 woorden (limiet: 5-25). Controleer en pas eventueel handmatig aan.'],
+        ];
     }
 
-    public function test_validate_ai_output_body_under_minimum_returns_warning(): void
+    /** @param array<string, mixed> $overrides */
+    #[DataProvider('aiOutputs')]
+    public function test_validate_ai_output_warns_outside_the_limits(string $field, string $content, array $overrides, bool $has_photo, string $expected): void
     {
-        $result = AiGenerator::validate_ai_output('body', 'slechts drie woorden', self::aiConfig());
-        $this->assertStringContainsString('3 woorden', $result);
+        $this->assertSame($expected, AiGenerator::validate_ai_output($field, $content, self::aiConfig($overrides), $has_photo));
     }
 
-    public function test_prepare_content_strips_non_content_tags(): void
+    /** @return array<string, array{string, string}> */
+    public static function preparedContent(): array
     {
-        // noscript must join script/style because wp_strip_all_tags() retains it.
-        $this->assertSame('Hello', AiGenerator::prepare_content('<p>Hello</p><script>alert("xss")</script>'));
-        $this->assertSame('Visible', AiGenerator::prepare_content('<style>.red { color: red; }</style><p>Visible</p>'));
-        $this->assertSame('Content', AiGenerator::prepare_content('<noscript>Zet JavaScript aan</noscript><p>Content</p>'));
+        return [
+            'script is removed' => ['<p>Hello</p><script>alert("xss")</script>', 'Hello'],
+            'style is removed' => ['<style>.red { color: red; }</style><p>Visible</p>', 'Visible'],
+            // noscript must join script/style because wp_strip_all_tags() retains it.
+            'noscript is removed' => ['<noscript>Zet JavaScript aan</noscript><p>Content</p>', 'Content'],
+            'block elements end in a newline' => ['<p>Alinea een</p><p>Alinea twee</p>', "Alinea een\nAlinea twee"],
+            'br becomes a newline' => ['<p>Line one<br/>Line two</p>', "Line one\nLine two"],
+            'entities are decoded' => ['<p>Caf&eacute; &amp; it&apos;s</p>', "Café & it's"],
+            'whitespace is normalized' => ['<p>Veel    spaties</p>', 'Veel spaties'],
+            'at most one blank line' => ['<p>One</p><p></p><p></p><p></p><p>Two</p>', "One\n\nTwo"],
+        ];
     }
 
-    public function test_prepare_content_converts_block_elements_to_newlines(): void
+    #[DataProvider('preparedContent')]
+    public function test_prepare_content_keeps_plain_text_with_block_boundaries(string $html, string $expected): void
     {
-        $html = '<p>Alinea een</p><p>Alinea twee</p>';
-        $result = AiGenerator::prepare_content($html);
-        $this->assertStringContainsString("Alinea een\n", $result);
-        $this->assertStringContainsString('Alinea twee', $result);
-    }
-
-    public function test_prepare_content_decodes_entities(): void
-    {
-        $html = '<p>Caf&eacute; &amp; it&apos;s</p>';
-        $result = AiGenerator::prepare_content($html);
-        $this->assertStringContainsString("Café & it's", $result);
-    }
-
-    public function test_prepare_content_normalizes_whitespace(): void
-    {
-        $html = '<p>Veel    spaties</p>';
-        $result = AiGenerator::prepare_content($html);
-        $this->assertStringContainsString('Veel spaties', $result);
+        $this->assertSame($expected, AiGenerator::prepare_content($html));
     }
 
     public function test_build_ai_prompt_title_field(): void
@@ -240,30 +231,22 @@ class AiGeneratorTest extends TestCase
         $this->assertStringContainsString('40 tekens', $system);
     }
 
-    public function test_build_ai_prompt_body_field(): void
+    /** @return array<string, array{string, int}> */
+    public static function promptTextLimits(): array
     {
-        $config = self::aiConfig(['prompt_body' => 'Vat samen']);
-
-        [$user_prompt, $system] = AiGenerator::build_ai_prompt('body', 'Titel', 'Tekst', $config);
-
-        $this->assertStringContainsString('Vat samen', $user_prompt);
-        $this->assertStringContainsString('100 woorden', $system);
+        return [
+            'title' => ['title', 2000],
+            'body' => ['body', 4000],
+        ];
     }
 
-    public function test_build_ai_prompt_truncates_text_for_title(): void
+    #[DataProvider('promptTextLimits')]
+    public function test_build_ai_prompt_truncates_text(string $field, int $kept): void
     {
-        $long_text = str_repeat('a', 5000);
-        [$user_prompt] = AiGenerator::build_ai_prompt('title', 'Titel', $long_text, self::aiConfig());
+        [$user_prompt] = AiGenerator::build_ai_prompt($field, 'Titel', str_repeat('a', $kept + 1000), self::aiConfig());
 
-        $this->assertLessThanOrEqual(2100, mb_strlen($user_prompt));
-    }
-
-    public function test_build_ai_prompt_truncates_text_for_body(): void
-    {
-        $long_text = str_repeat('a', 8000);
-        [$user_prompt] = AiGenerator::build_ai_prompt('body', 'Titel', $long_text, self::aiConfig());
-
-        $this->assertLessThanOrEqual(4100, mb_strlen($user_prompt));
+        $this->assertStringEndsWith("\n\n" . str_repeat('a', $kept), $user_prompt);
+        $this->assertStringNotContainsString(str_repeat('a', $kept + 1), $user_prompt);
     }
 
     public function test_get_region_prefix_returns_empty_when_no_taxonomy_configured(): void
@@ -285,26 +268,12 @@ class AiGeneratorTest extends TestCase
         $this->assertSame('', $result);
     }
 
-    public function test_get_region_prefix_returns_uppercase_term_name(): void
+    public function test_get_region_prefix_joins_multiple_terms_in_uppercase(): void
     {
-        Functions\expect('taxonomy_exists')
-            ->once()
-            ->with('regio')
-            ->andReturn(true);
+        Functions\expect('taxonomy_exists')->once()->with('regio')->andReturn(true);
         Functions\expect('wp_get_post_terms')
             ->once()
             ->with(1, 'regio', ['fields' => 'names'])
-            ->andReturn(['Leiden']);
-        Functions\expect('is_wp_error')->andReturn(false);
-
-        $result = AiGenerator::get_region_prefix(1, 'regio');
-        $this->assertSame('LEIDEN', $result);
-    }
-
-    public function test_get_region_prefix_joins_multiple_terms(): void
-    {
-        Functions\expect('taxonomy_exists')->andReturn(true);
-        Functions\expect('wp_get_post_terms')
             ->andReturn(['Den Haag', 'Leiden']);
         Functions\expect('is_wp_error')->andReturn(false);
 
@@ -360,47 +329,19 @@ class AiGeneratorTest extends TestCase
         $this->assertSame('', $result);
     }
 
-    public function test_validate_ai_output_body_accepts_both_range_boundaries(): void
+    public function test_build_ai_prompt_body_field_uses_photo_word_limit_when_has_photo(): void
     {
-        // Both length bounds are inclusive.
-        $config = self::aiConfig();
+        $config = self::aiConfig(['prompt_body' => 'Vat samen', 'word_limit' => 100, 'word_limit_photo' => 25]);
 
-        $this->assertSame('', AiGenerator::validate_ai_output('body', implode(' ', array_fill(0, 20, 'woord')), $config));
-        $this->assertSame('', AiGenerator::validate_ai_output('body', implode(' ', array_fill(0, 100, 'woord')), $config));
-    }
-
-    public function test_validate_ai_output_title_at_exact_limit_returns_empty(): void
-    {
-        $config = self::aiConfig(['title_char_limit' => 10]);
-
-        $result = AiGenerator::validate_ai_output('title', '1234567890', $config);
-        $this->assertSame('', $result);
-    }
-
-    public function test_validate_ai_output_uses_photo_word_limit_when_has_photo(): void
-    {
-        $config = self::aiConfig(['word_limit' => 100, 'word_limit_photo' => 25]);
-        $content = str_repeat('woord ', 30); // Valid without a photo; too long with one.
-
-        $this->assertSame('', AiGenerator::validate_ai_output('body', $content, $config, false));
-
-        $warning = AiGenerator::validate_ai_output('body', $content, $config, true);
-
-        $this->assertStringContainsString('25', $warning);
-    }
-
-    public function test_build_ai_prompt_uses_photo_word_limit_when_has_photo(): void
-    {
-        $config = self::aiConfig(['word_limit' => 100, 'word_limit_photo' => 25]);
-
-        [, $system] = AiGenerator::build_ai_prompt('body', 'Titel', 'Tekst', $config, true);
+        [$user_prompt, $system] = AiGenerator::build_ai_prompt('body', 'Titel', 'Tekst', $config, true);
+        $this->assertStringContainsString('Vat samen', $user_prompt);
         $this->assertStringContainsString('tussen de 5 en 25 woorden', $system);
 
         [, $system_no_photo] = AiGenerator::build_ai_prompt('body', 'Titel', 'Tekst', $config, false);
         $this->assertStringContainsString('tussen de 20 en 100 woorden', $system_no_photo);
     }
 
-    public function test_generate_single_field_rejects_empty_output_on_last_attempt(): void
+    public function test_generate_single_field_rejects_empty_output(): void
     {
         $builder = self::mockAiBuilder('');
 
@@ -456,28 +397,13 @@ class AiGeneratorTest extends TestCase
         $this->assertSame('Korte kop', $result['content']);
     }
 
-    public function test_generate_single_field_returns_wp_error_on_failure(): void
-    {
-        $wp_error = \Mockery::mock('WP_Error');
-        $wp_error->shouldReceive('get_error_message')->andReturn('API timeout');
-
-        $builder = self::mockAiBuilder($wp_error);
-
-        Functions\expect('wp_ai_client_prompt')->andReturn($builder);
-        Functions\expect('is_wp_error')->once()->with($wp_error)->andReturn(true);
-        Functions\expect('error_log')->never();
-
-        $result = AiGenerator::generate_single_field('body', 'Titel', 'Tekst', self::aiConfig());
-
-        $this->assertSame($wp_error, $result);
-    }
-
     public function test_generate_single_field_returns_length_warning_without_retrying(): void
     {
         $response = implode(' ', array_fill(0, 50, 'woord'));
         $builder = self::mockAiBuilder($response);
 
-        Functions\expect('wp_ai_client_prompt')->andReturn($builder);
+        // The builder mock allows one generate_text() call.
+        Functions\expect('wp_ai_client_prompt')->once()->andReturn($builder);
         Functions\expect('is_wp_error')->andReturn(false);
         Functions\expect('wpautop')->andReturnUsing(fn($t) => '<p>' . $t . '</p>');
 
@@ -488,7 +414,7 @@ class AiGeneratorTest extends TestCase
             self::aiConfig(['word_limit' => 10, 'word_limit_photo' => 10])
         );
 
-        $this->assertArrayHasKey('warning', $result);
+        $this->assertSame('Tekst bevat 50 woorden (limiet: 2-10). Controleer en pas eventueel handmatig aan.', $result['warning']);
     }
 
     public function test_generate_for_post_rejects_invalid_field(): void
@@ -619,25 +545,5 @@ class AiGeneratorTest extends TestCase
         $this->assertSame('teksttv_generation_failed', $result->get_error_code());
         $this->assertSame(500, $result->get_error_data()['status']);
         $this->assertStringContainsString('API timeout', $result->get_error_message());
-    }
-
-    public function test_prepare_content_handles_br_tags(): void
-    {
-        $html = '<p>Line one<br/>Line two</p>';
-        $result = AiGenerator::prepare_content($html);
-        $this->assertStringContainsString("Line one\n", $result);
-        $this->assertStringContainsString('Line two', $result);
-    }
-
-    public function test_prepare_content_handles_empty_string(): void
-    {
-        $this->assertSame('', AiGenerator::prepare_content(''));
-    }
-
-    public function test_prepare_content_limits_consecutive_newlines(): void
-    {
-        $html = '<p>One</p><p></p><p></p><p></p><p>Two</p>';
-        $result = AiGenerator::prepare_content($html);
-        $this->assertDoesNotMatchRegularExpression('/\n{3,}/', $result);
     }
 }

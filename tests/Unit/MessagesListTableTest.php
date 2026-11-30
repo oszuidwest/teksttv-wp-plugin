@@ -109,11 +109,12 @@ class MessagesListTableTest extends TestCase
         );
     }
 
-    public function test_column_is_hidden_without_scheduling(): void
+    public function test_column_and_views_are_hidden_without_scheduling(): void
     {
         $this->features = [];
 
         $this->assertSame(['title' => 'Titel'], MessagesListTable::add_column(['title' => 'Titel']));
+        $this->assertSame(['all' => 'Alle'], MessagesListTable::add_views(['all' => 'Alle']));
     }
 
     public function test_meta_queries_compare_against_today(): void
@@ -133,13 +134,6 @@ class MessagesListTableTest extends TestCase
             ['cb' => '', 'title' => 'Titel', 'teksttv_status' => 'Planning', 'date' => 'Datum'],
             MessagesListTable::add_column(['cb' => '', 'title' => 'Titel', 'date' => 'Datum'])
         );
-    }
-
-    public function test_views_are_hidden_without_scheduling(): void
-    {
-        $this->features = [];
-
-        $this->assertSame(['all' => 'Alle'], MessagesListTable::add_views(['all' => 'Alle']));
     }
 
     /** @return iterable<string, array{bool, bool, string, string, bool}> */

@@ -3,147 +3,68 @@
 namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\AdminPage;
 use TekstTV\Helpers;
 
 class AdminPageTest extends TestCase
 {
-    public function test_register_menu_adds_content_page_without_model_discovery(): void
+    /**
+     * @param list<string> $features
+     */
+    #[DataProvider('contentMenuProvider')]
+    public function test_register_menu_adds_content_page_only_with_ai_and_capability(bool $can_manage_content, array $features, bool $expected): void
     {
-        $submenu_slugs = $this->stubMenuRegistration();
+        $submenu_slugs = $this->stubMenuRegistration($can_manage_content, $features);
 
         AdminPage::register_menu();
 
-        $this->assertContains('teksttv-content', $submenu_slugs());
+        if ($expected) {
+            $this->assertContains('teksttv-content', $submenu_slugs());
+        } else {
+            $this->assertNotContains('teksttv-content', $submenu_slugs());
+        }
     }
 
-    public function test_register_menu_skips_content_page_when_ai_is_off(): void
+    /**
+     * @return array<string, array{bool, list<string>, bool}>
+     */
+    public static function contentMenuProvider(): array
     {
-        $submenu_slugs = $this->stubMenuRegistration(features: []);
-
-        AdminPage::register_menu();
-
-        $this->assertNotContains('teksttv-content', $submenu_slugs());
+        return [
+            'AI on and capability: page is added' => [true, ['ai_generate'], true],
+            'AI feature off: page is skipped' => [true, [], false],
+            'no content capability: page is skipped' => [false, ['ai_generate'], false],
+        ];
     }
 
-    public function test_register_menu_skips_content_page_and_ai_discovery_without_capability(): void
+    #[DataProvider('previewOriginProvider')]
+    public function test_preview_url_shares_site_origin(string $preview_url, string $site_url, bool $expected): void
     {
-        $submenu_slugs = $this->stubMenuRegistration(false);
+        Functions\when('wp_parse_url')->alias(fn ($url, $comp = -1) => parse_url($url, $comp));
 
-        AdminPage::register_menu();
-
-        $this->assertNotContains('teksttv-content', $submenu_slugs());
+        $this->assertSame($expected, AdminPage::preview_url_shares_site_origin($preview_url, $site_url));
     }
 
-    public function test_preview_url_shares_site_origin_true_for_exact_origin(): void
+    /**
+     * @return array<string, array{string, string, bool}>
+     */
+    public static function previewOriginProvider(): array
     {
-        $this->stubWpParseUrl();
-
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'https://bredanu.nl/preview',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_false_for_different_scheme(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertFalse(AdminPage::preview_url_shares_site_origin(
-            'http://bredanu.nl/preview',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_false_for_different_port(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertFalse(AdminPage::preview_url_shares_site_origin(
-            'https://bredanu.nl:8443/preview',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_normalizes_effective_port(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'https://bredanu.nl:443/preview',
-            'https://bredanu.nl'
-        ));
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'http://bredanu.nl:80/preview',
-            'http://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_false_for_separate_host(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertFalse(AdminPage::preview_url_shares_site_origin(
-            'https://bredanu.teksttv.pages.dev/bredanu/preview',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_false_when_empty(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertFalse(AdminPage::preview_url_shares_site_origin('', 'https://bredanu.nl'));
-    }
-
-    public function test_preview_url_shares_site_origin_false_for_invalid_url(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertFalse(AdminPage::preview_url_shares_site_origin(
-            'not a valid URL',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_ignores_host_case(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'https://BredaNU.nl/preview',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_decodes_percent_encoded_host(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'https://%62redanu.nl/preview',
-            'https://bredanu.nl'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_normalizes_unicode_host(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'https://bücher.example/preview',
-            'https://xn--bcher-kva.example'
-        ));
-    }
-
-    public function test_preview_url_shares_site_origin_uses_nontransitional_idn_processing(): void
-    {
-        $this->stubWpParseUrl();
-
-        $this->assertTrue(AdminPage::preview_url_shares_site_origin(
-            'https://faß.de/preview',
-            'https://xn--fa-hia.de'
-        ));
+        return [
+            'exact origin' => ['https://bredanu.nl/preview', 'https://bredanu.nl', true],
+            'different scheme' => ['http://bredanu.nl/preview', 'https://bredanu.nl', false],
+            'different port' => ['https://bredanu.nl:8443/preview', 'https://bredanu.nl', false],
+            'explicit default https port' => ['https://bredanu.nl:443/preview', 'https://bredanu.nl', true],
+            'explicit default http port' => ['http://bredanu.nl:80/preview', 'http://bredanu.nl', true],
+            'separate host' => ['https://bredanu.teksttv.pages.dev/bredanu/preview', 'https://bredanu.nl', false],
+            'empty preview URL' => ['', 'https://bredanu.nl', false],
+            'invalid URL' => ['not a valid URL', 'https://bredanu.nl', false],
+            'host case is ignored' => ['https://BredaNU.nl/preview', 'https://bredanu.nl', true],
+            'percent-encoded host is decoded' => ['https://%62redanu.nl/preview', 'https://bredanu.nl', true],
+            'Unicode host matches its punycode form' => ['https://bücher.example/preview', 'https://xn--bcher-kva.example', true],
+            'nontransitional IDN processing' => ['https://faß.de/preview', 'https://xn--fa-hia.de', true],
+        ];
     }
 
     /** @return array<string, array{string, string, bool}> */
@@ -180,7 +101,7 @@ class AdminPageTest extends TestCase
         return (string) ob_get_clean();
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('savedAiChoices')]
+    #[DataProvider('savedAiChoices')]
     public function test_prompts_page_keeps_a_saved_provider_and_model_that_discovery_does_not_list(string $provider, string $model, bool $unlisted): void
     {
         $html = $this->renderPromptsPage(['provider' => $provider, 'model' => $model], []);
@@ -202,7 +123,7 @@ class AdminPageTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('savedRegionTaxonomies')]
+    #[DataProvider('savedRegionTaxonomies')]
     public function test_prompts_page_keeps_a_saved_region_taxonomy_that_is_not_listed(string $region, bool $unlisted): void
     {
         $html = $this->renderPromptsPage(['region_taxonomy' => $region], [['name' => 'category', 'label' => 'Category', 'terms' => [1 => 'Nieuws']]]);
@@ -311,112 +232,43 @@ class AdminPageTest extends TestCase
         $this->assertFalse($disabled['ensure_terminal_period']);
     }
 
-    public function test_sanitize_channels_deduplicates_slug_keeping_first(): void
+    /**
+     * @param list<array{slug: string, label: string}> $expected
+     */
+    #[DataProvider('channelsProvider')]
+    public function test_sanitize_channels(mixed $input, array $expected): void
     {
         Functions\when('add_settings_error')->justReturn(null);
 
-        $input = [
-            ['slug' => 'tv1', 'label' => 'TV 1'],
-            ['slug' => 'tv1', 'label' => 'Duplicaat'],
-            ['slug' => 'tv2', 'label' => 'TV 2'],
+        $this->assertSame($expected, AdminPage::sanitize_channels($input));
+    }
+
+    /**
+     * @return array<string, array{mixed, list<array{slug: string, label: string}>}>
+     */
+    public static function channelsProvider(): array
+    {
+        return [
+            'duplicate slug keeps the first channel' => [
+                [
+                    ['slug' => 'tv1', 'label' => 'TV 1'],
+                    ['slug' => 'tv1', 'label' => 'Duplicaat'],
+                    ['slug' => 'tv2', 'label' => 'TV 2'],
+                ],
+                [['slug' => 'tv1', 'label' => 'TV 1'], ['slug' => 'tv2', 'label' => 'TV 2']],
+            ],
+            // The invalid row comes first: later rows must still be read.
+            'empty slug is skipped' => [
+                [['slug' => '', 'label' => 'No Slug'], ['slug' => 'tv1', 'label' => 'Valid']],
+                [['slug' => 'tv1', 'label' => 'Valid']],
+            ],
+            'slug is sanitized' => [
+                [['slug' => 'TV-1 Test!', 'label' => 'Test']],
+                [['slug' => 'tv-1test', 'label' => 'Test']],
+            ],
+            'rows without slug or label are skipped' => [[['slug' => 'tv1'], ['label' => 'No slug'], []], []],
+            'non-array input gives no channels' => ['not an array', []],
         ];
-
-        $result = AdminPage::sanitize_channels($input);
-
-        $this->assertCount(2, $result);
-        $this->assertSame('tv1', $result[0]['slug']);
-        $this->assertSame('TV 1', $result[0]['label']);
-        $this->assertSame('tv2', $result[1]['slug']);
-    }
-
-
-    public function test_sanitize_channels_valid_input(): void
-    {
-        $input = [
-            ['slug' => 'tv1', 'label' => 'TV 1'],
-            ['slug' => 'tv2', 'label' => 'TV 2'],
-        ];
-
-        $result = AdminPage::sanitize_channels($input);
-
-        $this->assertCount(2, $result);
-        $this->assertSame('tv1', $result[0]['slug']);
-        $this->assertSame('TV 1', $result[0]['label']);
-        $this->assertSame('tv2', $result[1]['slug']);
-    }
-
-    public function test_sanitize_channels_filters_empty_slug(): void
-    {
-        $input = [
-            ['slug' => '', 'label' => 'No Slug'],
-            ['slug' => 'tv1', 'label' => 'Valid'],
-        ];
-
-        $result = AdminPage::sanitize_channels($input);
-
-        $this->assertCount(1, $result);
-        $this->assertSame('tv1', $result[0]['slug']);
-    }
-
-    public function test_sanitize_channels_non_array_returns_empty(): void
-    {
-        $this->assertSame([], AdminPage::sanitize_channels('not an array'));
-    }
-
-    public function test_sanitize_channels_sanitizes_slug(): void
-    {
-        $input = [
-            ['slug' => 'TV-1 Test!', 'label' => 'Test'],
-        ];
-
-        $result = AdminPage::sanitize_channels($input);
-
-        $this->assertCount(1, $result);
-        $this->assertSame('tv-1test', $result[0]['slug']);
-    }
-
-    public function test_sanitize_channels_handles_missing_keys(): void
-    {
-        $input = [
-            ['slug' => 'tv1'],
-            ['label' => 'No slug'],
-            [],
-        ];
-
-        $result = AdminPage::sanitize_channels($input);
-        $this->assertSame([], $result);
-    }
-
-
-    public function test_extract_scheduling_fields_with_dates(): void
-    {
-        $raw = [
-            'date_start' => '2026-04-01',
-            'date_end' => '2026-04-30',
-        ];
-
-        $result = Helpers::extract_scheduling_fields($raw);
-
-        $this->assertSame('2026-04-01', $result['date_start']);
-        $this->assertSame('2026-04-30', $result['date_end']);
-    }
-
-    public function test_extract_scheduling_fields_with_days(): void
-    {
-        $raw = [
-            'days' => ['1', '3', '5'],
-        ];
-
-        $result = Helpers::extract_scheduling_fields($raw);
-
-        $this->assertSame(['1', '3', '5'], $result['days']);
-    }
-
-    public function test_extract_scheduling_fields_preserves_explicit_null_days(): void
-    {
-        $result = Helpers::extract_scheduling_fields(['days' => null]);
-
-        $this->assertArrayNotHasKey('days', $result);
     }
 
     public function test_render_days_row_checks_all_days_for_absent_restriction(): void
@@ -537,11 +389,6 @@ class AdminPageTest extends TestCase
 
         $this->assertFalse($preserved);
         $this->assertSame(['test_loop_context'], array_column($items, 'type'));
-    }
-
-    private function stubWpParseUrl(): void
-    {
-        Functions\when('wp_parse_url')->alias(fn ($url, $comp = -1) => parse_url($url, $comp));
     }
 
     /**

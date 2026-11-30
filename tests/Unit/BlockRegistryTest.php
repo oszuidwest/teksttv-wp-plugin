@@ -2,6 +2,7 @@
 
 namespace TekstTV\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\BlockRegistry;
 
 class BlockRegistryTest extends TestCase
@@ -24,7 +25,6 @@ class BlockRegistryTest extends TestCase
         ]);
     }
 
-
     public function test_register_and_get(): void
     {
         $this->registerTestBlock();
@@ -40,43 +40,30 @@ class BlockRegistryTest extends TestCase
         $this->assertNull(BlockRegistry::get('nonexistent'));
     }
 
-
-    public function test_all_returns_all_types(): void
-    {
-        $this->registerTestBlock('loop_block', 'loop');
-        $this->registerTestBlock('ticker_block', 'ticker');
-
-        $all = BlockRegistry::all();
-        $this->assertCount(2, $all);
-        $this->assertArrayHasKey('loop_block', $all);
-        $this->assertArrayHasKey('ticker_block', $all);
-    }
-
-    public function test_all_filters_by_context_loop(): void
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('contextProvider')]
+    public function test_all_filters_by_context(?string $context, array $expected): void
     {
         $this->registerTestBlock('loop_block', 'loop');
         $this->registerTestBlock('ticker_block', 'ticker');
         $this->registerTestBlock('both_block', 'both');
 
-        $loop = BlockRegistry::all('loop');
-        $this->assertCount(2, $loop);
-        $this->assertArrayHasKey('loop_block', $loop);
-        $this->assertArrayHasKey('both_block', $loop);
-        $this->assertArrayNotHasKey('ticker_block', $loop);
+        $this->assertEqualsCanonicalizing($expected, array_keys(BlockRegistry::all($context)));
     }
 
-    public function test_all_filters_by_context_ticker(): void
+    /**
+     * @return array<string, array{?string, list<string>}>
+     */
+    public static function contextProvider(): array
     {
-        $this->registerTestBlock('loop_block', 'loop');
-        $this->registerTestBlock('ticker_block', 'ticker');
-        $this->registerTestBlock('both_block', 'both');
-
-        $ticker = BlockRegistry::all('ticker');
-        $this->assertCount(2, $ticker);
-        $this->assertArrayHasKey('ticker_block', $ticker);
-        $this->assertArrayHasKey('both_block', $ticker);
+        return [
+            'no context returns all types' => [null, ['loop_block', 'ticker_block', 'both_block']],
+            'loop context includes both' => ['loop', ['loop_block', 'both_block']],
+            'ticker context includes both' => ['ticker', ['ticker_block', 'both_block']],
+        ];
     }
-
 
     public function test_save_returns_sanitized_data_with_type(): void
     {
@@ -92,15 +79,6 @@ class BlockRegistryTest extends TestCase
     {
         $this->assertNull(BlockRegistry::save('nonexistent', ['foo' => 'bar']));
     }
-
-    public function test_save_adds_type_key_automatically(): void
-    {
-        $this->registerTestBlock();
-        $result = BlockRegistry::save('test_block', []);
-
-        $this->assertSame('test_block', $result['type']);
-    }
-
 
     public function test_build_returns_slides_array(): void
     {

@@ -4,6 +4,7 @@ namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Messages;
 
 class MessagesTest extends TestCase
@@ -88,21 +89,23 @@ class MessagesTest extends TestCase
         }
     }
 
-    public function test_channels_without_selection_air_everywhere(): void
+    /** @return array<string, array{mixed, list<string>, bool}> */
+    public static function channelSelections(): array
     {
-        Functions\when('get_post_meta')->justReturn('');
-
-        $this->assertSame([], Messages::channels(5));
-        $this->assertTrue(Messages::airs_on(5, 'tv1'));
-        $this->assertTrue(Messages::airs_on(5, 'tv2'));
+        return [
+            'no selection airs everywhere' => ['', [], true],
+            'selection airs only there' => [['tv2', '', ['tv1'], 3], ['tv2'], false],
+        ];
     }
 
-    public function test_channels_with_selection_air_only_there(): void
+    /** @param list<string> $channels */
+    #[DataProvider('channelSelections')]
+    public function test_channels_follow_the_stored_selection(mixed $stored, array $channels, bool $airs_on_tv1): void
     {
-        Functions\when('get_post_meta')->justReturn(['tv2', '', ['tv1'], 3]);
+        Functions\when('get_post_meta')->justReturn($stored);
 
-        $this->assertSame(['tv2'], Messages::channels(5));
-        $this->assertFalse(Messages::airs_on(5, 'tv1'));
+        $this->assertSame($channels, Messages::channels(5));
+        $this->assertSame($airs_on_tv1, Messages::airs_on(5, 'tv1'));
         $this->assertTrue(Messages::airs_on(5, 'tv2'));
     }
 

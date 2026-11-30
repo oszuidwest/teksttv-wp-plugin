@@ -3,6 +3,7 @@
 namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\PostMeta;
 
 class PostMetaViewTest extends TestCase
@@ -163,47 +164,59 @@ class PostMetaViewTest extends TestCase
         $this->assertStringNotContainsString('teksttv_channels[]', $view);
     }
 
-    public function test_message_view_warns_when_only_removed_channels_are_ticked(): void
+    /** @return array<string, array{list<array{slug: string, label: string}>, list<string>, string|null}> */
+    public static function removedChannelWarnings(): array
     {
-        $view = self::renderView([], true, [['slug' => 'tv1', 'label' => 'TV 1']], ['tv2']);
+        return [
+            // Shown despite a single channel, so the editor can see and fix the choice.
+            'only removed channels ticked' => [[['slug' => 'tv1', 'label' => 'TV 1']], ['tv2'], 'staat alleen op kanalen die niet meer bestaan (tv2)'],
+            'a ticked channel still exists' => [[['slug' => 'tv1', 'label' => 'TV 1'], ['slug' => 'tv2', 'label' => 'TV 2']], ['tv1', 'tv9'], null],
+            'nothing ticked means all channels' => [[['slug' => 'tv1', 'label' => 'TV 1'], ['slug' => 'tv2', 'label' => 'TV 2']], [], null],
+        ];
+    }
 
-        // Shown despite a single channel, so the editor can see and fix the choice.
+    /**
+     * @param list<array{slug: string, label: string}> $channels
+     * @param list<string> $selected
+     */
+    #[DataProvider('removedChannelWarnings')]
+    public function test_message_view_warns_only_when_every_ticked_channel_is_removed(array $channels, array $selected, ?string $warning): void
+    {
+        $view = self::renderView([], true, $channels, $selected);
+
         $this->assertStringContainsString('name="teksttv_channels_shown"', $view);
-        $this->assertStringContainsString('staat alleen op kanalen die niet meer bestaan (tv2)', $view);
+        if ($warning === null) {
+            $this->assertStringNotContainsString('niet meer bestaan', $view);
+        } else {
+            $this->assertStringContainsString($warning, $view);
+        }
     }
 
-    public function test_message_view_does_not_warn_while_a_ticked_channel_still_exists(): void
+    /** @return array<string, array{list<string>, string, string, list<string>}> */
+    public static function combinedAiActions(): array
     {
-        $channels = [['slug' => 'tv1', 'label' => 'TV 1'], ['slug' => 'tv2', 'label' => 'TV 2']];
-        $view = self::renderView([], true, $channels, ['tv1', 'tv9']);
-
-        $this->assertStringNotContainsString('niet meer bestaan', $view);
+        return [
+            'custom titles enabled' => [['ai_generate', 'custom_title'], 'both', 'Genereer kop &amp; tekst', ['both', 'title', 'body']],
+            'custom titles disabled' => [['ai_generate'], 'body', 'Genereer tekst', ['body']],
+        ];
     }
 
-    public function test_combined_ai_action_includes_title_when_custom_titles_are_enabled(): void
+    /**
+     * @param list<string> $features
+     * @param list<string> $buttons
+     */
+    #[DataProvider('combinedAiActions')]
+    public function test_combined_ai_action_follows_the_custom_title_feature(array $features, string $field, string $label, array $buttons): void
     {
-        $view = self::renderView(['ai_generate', 'custom_title']);
+        $view = self::renderView($features);
 
         $this->assertMatchesRegularExpression(
-            '/teksttv-ai-section[^>]*>\s*<button[^>]*data-field="both"[^>]*>.*?Genereer kop &amp; tekst<\/button>/s',
+            '/teksttv-ai-section[^>]*>\s*<button[^>]*data-field="' . $field . '"[^>]*>' . $label . '<\/button>/',
             $view
         );
-        $this->assertStringContainsString('data-field="title"', $view);
-        $this->assertSame(3, substr_count($view, 'teksttv-generate-btn'));
-    }
-
-    public function test_combined_ai_action_is_body_only_when_custom_titles_are_disabled(): void
-    {
-        $view = self::renderView(['ai_generate']);
-
-        $this->assertMatchesRegularExpression(
-            '/teksttv-ai-section[^>]*>\s*<button[^>]*data-field="body"[^>]*>.*?Genereer tekst<\/button>/s',
-            $view
-        );
-        $this->assertStringNotContainsString('data-field="both"', $view);
-        $this->assertStringNotContainsString('data-field="title"', $view);
-        $this->assertStringNotContainsString('Genereer kop &amp; tekst', $view);
-        $this->assertSame(1, substr_count($view, 'teksttv-generate-btn'));
+        preg_match_all('/teksttv-generate-btn" data-field="(\w+)"/', $view, $fields);
+        $this->assertSame($buttons, $fields[1]);
+        $this->assertSame(count($buttons), substr_count($view, 'teksttv-generate-btn'));
     }
 
     public function test_plain_editor_replaces_tinymce_when_rich_text_is_disabled(): void

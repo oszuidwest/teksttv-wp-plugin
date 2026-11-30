@@ -4,7 +4,7 @@ namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use Mockery;
-use TekstTV\Helpers;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Messages;
 use TekstTV\Migrations;
 
@@ -138,8 +138,8 @@ class MigrationsTest extends TestCase
 
         Migrations::run();
 
-        $base_id = Helpers::commercial_block_id($first_label);
-        $this->assertSame($base_id, Helpers::commercial_block_id($second_label));
+        // Both labels share the derived ID: 'grp_' plus the same 12-character md5 prefix.
+        $base_id = 'grp_b62406a47857';
         $this->assertSame(
             [
                 ['id' => $base_id, 'label' => $first_label],
@@ -183,25 +183,6 @@ class MigrationsTest extends TestCase
         $this->assertArrayHasKey('teksttv_campaign_groups', $stored);
     }
 
-    public function test_run_keeps_legacy_data_when_canonical_option_cannot_be_written(): void
-    {
-        $stored = [
-            'teksttv_data_version' => 0,
-            'teksttv_campaign_groups' => [['id' => 'grp_sponsors', 'label' => 'Sponsors']],
-            'teksttv_commercial_blocks' => null,
-        ];
-        self::stubOptionReads($stored);
-        Functions\expect('update_option')->once()->with('teksttv_commercial_blocks', Mockery::type('array'))->andReturn(false);
-        Functions\expect('delete_option')->never();
-        // Capabilities must survive a data-step failure.
-        Functions\when('wp_roles')->justReturn((object) ['role_objects' => []]);
-
-        Migrations::run();
-
-        $this->assertSame(0, $stored['teksttv_data_version']);
-        $this->assertArrayHasKey('teksttv_campaign_groups', $stored);
-    }
-
     public function test_run_skips_everything_when_version_is_current(): void
     {
         // A string version must skip all migration work.
@@ -229,19 +210,31 @@ class MigrationsTest extends TestCase
         Migrations::run();
     }
 
-    public function test_run_aborts_before_deleting_legacy_data_when_campaigns_write_fails(): void
-    {
+    /**
+     * @param array<string, mixed> $legacy_options
+     * @param list<string> $scanned_loops
+     * @param list<string> $expected_writes
+     */
+    #[DataProvider('failedWrites')]
+    public function test_run_keeps_legacy_data_when_a_write_fails(
+        array $legacy_options,
+        string $failing_option,
+        array $scanned_loops,
+        array $expected_writes
+    ): void {
         $stored = [
             'teksttv_data_version' => 0,
             'teksttv_campaign_groups' => [['id' => 'grp_sponsors', 'label' => 'Sponsors']],
             'teksttv_commercial_blocks' => null,
-            'teksttv_campaigns' => [['id' => 'camp_1', 'group' => 'grp_sponsors']],
-        ];
+        ] + $legacy_options;
         self::stubOptionReads($stored);
+        // Capabilities must survive a data-step failure.
         Functions\when('wp_roles')->justReturn((object) ['role_objects' => []]);
+        $writes = [];
         Functions\when('update_option')->alias(
-            static function (string $name, mixed $value) use (&$stored): bool {
-                if ($name === 'teksttv_campaigns') {
+            static function (string $name, mixed $value) use (&$stored, &$writes, $failing_option): bool {
+                $writes[] = $name;
+                if ($name === $failing_option) {
                     return false;
                 }
                 $stored[$name] = $value;
@@ -249,39 +242,42 @@ class MigrationsTest extends TestCase
             }
         );
         Functions\expect('delete_option')->never();
+        if ($scanned_loops !== []) {
+            $this->stubLoopOptionScan($scanned_loops);
+        }
 
         Migrations::run();
 
+        $this->assertSame($expected_writes, $writes);
         $this->assertSame(0, $stored['teksttv_data_version']);
         $this->assertArrayHasKey('teksttv_campaign_groups', $stored);
     }
 
-    public function test_run_aborts_before_deleting_legacy_data_when_loop_write_fails(): void
+    /**
+     * @return array<string, array{array<string, mixed>, string, list<string>, list<string>}>
+     */
+    public static function failedWrites(): array
     {
-        $stored = [
-            'teksttv_data_version' => 0,
-            'teksttv_campaign_groups' => [['id' => 'grp_sponsors', 'label' => 'Sponsors']],
-            'teksttv_commercial_blocks' => null,
-            'teksttv_loop_tv1' => [['type' => 'campaign', 'groups' => ['grp_sponsors']]],
+        return [
+            'canonical commercial blocks write fails' => [
+                [],
+                'teksttv_commercial_blocks',
+                [],
+                ['teksttv_commercial_blocks'],
+            ],
+            'campaigns write fails' => [
+                ['teksttv_campaigns' => [['id' => 'camp_1', 'group' => 'grp_sponsors']]],
+                'teksttv_campaigns',
+                [],
+                ['teksttv_commercial_blocks', 'teksttv_campaigns'],
+            ],
+            'loop write fails' => [
+                ['teksttv_loop_tv1' => [['type' => 'campaign', 'groups' => ['grp_sponsors']]]],
+                'teksttv_loop_tv1',
+                ['teksttv_loop_tv1'],
+                ['teksttv_commercial_blocks', 'teksttv_loop_tv1'],
+            ],
         ];
-        self::stubOptionReads($stored);
-        Functions\when('wp_roles')->justReturn((object) ['role_objects' => []]);
-        Functions\when('update_option')->alias(
-            static function (string $name, mixed $value) use (&$stored): bool {
-                if ($name === 'teksttv_loop_tv1') {
-                    return false;
-                }
-                $stored[$name] = $value;
-                return true;
-            }
-        );
-        Functions\expect('delete_option')->never();
-        $this->stubLoopOptionScan(['teksttv_loop_tv1']);
-
-        Migrations::run();
-
-        $this->assertSame(0, $stored['teksttv_data_version']);
-        $this->assertArrayHasKey('teksttv_campaign_groups', $stored);
     }
 
     public function test_run_retry_preserves_commercial_blocks_saved_by_the_admin(): void

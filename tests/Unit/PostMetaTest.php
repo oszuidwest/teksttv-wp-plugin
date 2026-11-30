@@ -41,20 +41,22 @@ class PostMetaTest extends TestCase
         ], PostMeta::register_tinymce_plugin($plugins));
     }
 
-    public function test_register_meta_box_adds_box_for_permitted_post_types(): void
+    /** @return array<string, array{bool}> */
+    public static function metaBoxPermissions(): array
     {
-        Functions\when('current_user_can')->justReturn(true);
-        Functions\expect('add_meta_box')
-            ->once()
-            ->with('teksttv_meta', 'Tekst TV', [PostMeta::class, 'render_meta_box'], 'post', 'normal', 'high');
-
-        PostMeta::register_meta_box();
+        return [
+            'permitted user' => [true],
+            'user without capability' => [false],
+        ];
     }
 
-    public function test_register_meta_box_skips_user_without_capability(): void
+    #[DataProvider('metaBoxPermissions')]
+    public function test_register_meta_box_adds_box_only_for_permitted_users(bool $can): void
     {
-        Functions\when('current_user_can')->justReturn(false);
-        Functions\expect('add_meta_box')->never();
+        Functions\when('current_user_can')->justReturn($can);
+        Functions\expect('add_meta_box')
+            ->times($can ? 1 : 0)
+            ->with('teksttv_meta', 'Tekst TV', [PostMeta::class, 'render_meta_box'], 'post', 'normal', 'high');
 
         PostMeta::register_meta_box();
     }
@@ -155,46 +157,37 @@ class PostMetaTest extends TestCase
         return $stored;
     }
 
-    public function test_enqueue_assets_skips_unrelated_admin_hook(): void
+    /**
+     * Screen false: never read. Capability null: never checked.
+     *
+     * @return array<string, array{string, object|false|null, bool|null}>
+     */
+    public static function skippedEnqueues(): array
     {
-        Functions\expect('current_user_can')->never();
-        Functions\expect('get_current_screen')->never();
-        $this->expectNoAssets();
-
-        PostMeta::enqueue_assets('edit.php');
-
-        $this->assertFalse(Filters\has('mce_external_plugins'));
+        return [
+            'unrelated admin hook' => ['edit.php', false, null],
+            'missing screen' => ['post.php', null, null],
+            'non-post screen' => ['post.php', (object) ['post_type' => 'page'], null],
+            'user without TekstTV capability' => ['post.php', (object) ['post_type' => 'post'], false],
+        ];
     }
 
-    public function test_enqueue_assets_skips_user_without_teksttv_capability(): void
+    #[DataProvider('skippedEnqueues')]
+    public function test_enqueue_assets_skips_unless_a_permitted_user_edits_a_post(string $hook, object|false|null $screen, ?bool $can): void
     {
-        Functions\when('get_current_screen')->justReturn((object) ['post_type' => 'post']);
-        Functions\expect('current_user_can')->once()->with('edit_teksttv')->andReturn(false);
+        if ($screen === false) {
+            Functions\expect('get_current_screen')->never();
+        } else {
+            Functions\when('get_current_screen')->justReturn($screen);
+        }
+        if ($can === null) {
+            Functions\expect('current_user_can')->never();
+        } else {
+            Functions\expect('current_user_can')->once()->with('edit_teksttv')->andReturn($can);
+        }
         $this->expectNoAssets();
 
-        PostMeta::enqueue_assets('post.php');
-
-        $this->assertFalse(Filters\has('mce_external_plugins'));
-    }
-
-    public function test_enqueue_assets_skips_missing_screen(): void
-    {
-        Functions\expect('current_user_can')->never();
-        Functions\when('get_current_screen')->justReturn(null);
-        $this->expectNoAssets();
-
-        PostMeta::enqueue_assets('post.php');
-
-        $this->assertFalse(Filters\has('mce_external_plugins'));
-    }
-
-    public function test_enqueue_assets_skips_non_post_screen(): void
-    {
-        Functions\expect('current_user_can')->never();
-        Functions\when('get_current_screen')->justReturn((object) ['post_type' => 'page']);
-        $this->expectNoAssets();
-
-        PostMeta::enqueue_assets('post.php');
+        PostMeta::enqueue_assets($hook);
 
         $this->assertFalse(Filters\has('mce_external_plugins'));
     }
@@ -211,25 +204,27 @@ class PostMetaTest extends TestCase
     public function test_enqueue_assets_loads_on_supported_post_screen_for_authorized_user(string $hook): void
     {
         Filters\expectAdded('mce_external_plugins')
-            ->with([PostMeta::class, 'register_tinymce_plugin'])
-            ->once();
+            ->once()
+            ->with([PostMeta::class, 'register_tinymce_plugin']);
         $this->stubSuccessfulAssetEnqueue(['page_separator', 'bold']);
 
         PostMeta::enqueue_assets($hook);
     }
 
-    public function test_enqueue_assets_skips_separator_plugin_when_feature_disabled(): void
+    /** @return array<string, array{list<string>}> */
+    public static function featuresWithoutSeparatorPlugin(): array
     {
-        $this->stubSuccessfulAssetEnqueue(['bold']);
-
-        PostMeta::enqueue_assets('post.php');
-
-        $this->assertFalse(Filters\has('mce_external_plugins'));
+        return [
+            'separator feature disabled' => [['bold']],
+            'plain-text editor' => [['page_separator']],
+        ];
     }
 
-    public function test_enqueue_assets_skips_separator_plugin_for_plain_text_editor(): void
+    /** @param list<string> $features */
+    #[DataProvider('featuresWithoutSeparatorPlugin')]
+    public function test_enqueue_assets_skips_separator_plugin(array $features): void
     {
-        $this->stubSuccessfulAssetEnqueue(['page_separator']);
+        $this->stubSuccessfulAssetEnqueue($features);
 
         PostMeta::enqueue_assets('post.php');
 
@@ -310,33 +305,24 @@ class PostMetaTest extends TestCase
         }
     }
 
-    public function test_prepare_editor_content_removes_markup_when_rich_text_is_disabled(): void
+    /** @return array<string, array{list<string>, bool, string, string}> */
+    public static function editorContents(): array
     {
-        Functions\when('get_option')->justReturn(['ai_generate']);
-
-        $this->assertSame(
-            "Eerste alinea\nTweede\nregel",
-            PostMeta::prepare_editor_content('<p>Eerste alinea</p><p>Tweede<br>regel</p>')
-        );
+        return [
+            'rich text features disabled' => [['ai_generate'], true, '<p>Eerste alinea</p><p>Tweede<br>regel</p>', "Eerste alinea\nTweede\nregel"],
+            'user disabled the visual editor' => [['bold'], false, '<p>Eerste alinea</p><p>Tweede regel</p>', "Eerste alinea\nTweede regel"],
+            'TinyMCE keeps markup' => [['bold'], true, '<p><strong>Opgemaakte tekst</strong></p>', '<p><strong>Opgemaakte tekst</strong></p>'],
+        ];
     }
 
-    public function test_prepare_editor_content_keeps_markup_for_tinymce(): void
+    /** @param list<string> $features */
+    #[DataProvider('editorContents')]
+    public function test_prepare_editor_content_removes_markup_only_without_tinymce(array $features, bool $rich_edit, string $content, string $expected): void
     {
-        Functions\when('get_option')->justReturn(['bold']);
-        $content = '<p><strong>Opgemaakte tekst</strong></p>';
+        Functions\when('get_option')->justReturn($features);
+        Functions\when('user_can_richedit')->justReturn($rich_edit);
 
-        $this->assertSame($content, PostMeta::prepare_editor_content($content));
-    }
-
-    public function test_prepare_editor_content_removes_markup_when_user_disabled_visual_editor(): void
-    {
-        Functions\when('get_option')->justReturn(['bold']);
-        Functions\when('user_can_richedit')->justReturn(false);
-
-        $this->assertSame(
-            "Eerste alinea\nTweede regel",
-            PostMeta::prepare_editor_content('<p>Eerste alinea</p><p>Tweede regel</p>')
-        );
+        $this->assertSame($expected, PostMeta::prepare_editor_content($content));
     }
 
     public function test_rich_text_content_still_uses_the_feature_allowlist(): void

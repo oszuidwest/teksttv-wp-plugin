@@ -3,6 +3,7 @@
 namespace TekstTV\Tests\Unit\Blocks\Loop;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Blocks\Loop\WeatherLoopBlock;
 use TekstTV\OpenWeatherProvider;
 use TekstTV\Tests\Unit\TestCase;
@@ -16,145 +17,95 @@ class WeatherLoopBlockTest extends TestCase
         WeatherLoopBlock::resetWeatherProvider();
     }
 
-    public function test_save(): void
+    /**
+     * @param array<string, string> $raw
+     * @param array<string, string|int> $expected
+     */
+    #[DataProvider('saveProvider')]
+    public function test_save(array $raw, array $expected): void
     {
-        $result = WeatherLoopBlock::save([
-            'location' => 'Breda,NL',
-            'title' => 'Het weer',
-            'duration' => '15',
-        ]);
-
-        $this->assertSame('Breda,NL', $result['location']);
-        $this->assertSame('Het weer', $result['title']);
-        $this->assertSame(15, $result['duration']);
+        $this->assertSame($expected, WeatherLoopBlock::save($raw));
     }
 
-    public function test_save_sanitizes_location(): void
+    /**
+     * @return array<string, array{array<string, string>, array<string, string|int>}>
+     */
+    public static function saveProvider(): array
     {
-        $result = WeatherLoopBlock::save([
-            'location' => '<script>alert("xss")</script>Breda',
-        ]);
-
-        $this->assertStringNotContainsString('<script>', $result['location']);
+        return [
+            'all fields are stored' => [
+                ['location' => 'Breda,NL', 'title' => 'Het weer', 'duration' => '15'],
+                ['location' => 'Breda,NL', 'title' => 'Het weer', 'duration' => 15],
+            ],
+            'location is sanitized' => [
+                ['location' => '<script>alert("xss")</script>Breda'],
+                ['location' => 'alert("xss")Breda', 'title' => ''],
+            ],
+            'duration is clamped to UI max' => [
+                ['location' => 'Breda,NL', 'duration' => '9999'],
+                ['location' => 'Breda,NL', 'title' => '', 'duration' => 120],
+            ],
+            'empty duration is omitted' => [
+                ['location' => 'Breda,NL', 'title' => 'Weer', 'duration' => ''],
+                ['location' => 'Breda,NL', 'title' => 'Weer'],
+            ],
+            'missing fields default to empty' => [[], ['location' => '', 'title' => '']],
+        ];
     }
 
-    public function test_save_clamps_duration_to_ui_max(): void
+    #[DataProvider('windDirectionProvider')]
+    public function test_wind_deg_to_direction(float $degrees, string $expected): void
     {
-        $result = WeatherLoopBlock::save([
-            'location' => 'Breda,NL',
-            'duration' => '9999',
-        ]);
-
-        $this->assertSame(120, $result['duration']);
+        $this->assertSame($expected, WeatherLoopBlock::wind_deg_to_direction($degrees));
     }
 
-    public function test_save_omits_empty_duration(): void
+    /**
+     * @return array<string, array{float, string}>
+     */
+    public static function windDirectionProvider(): array
     {
-        $result = WeatherLoopBlock::save([
-            'location' => 'Breda,NL',
-            'title' => 'Weer',
-            'duration' => '',
-        ]);
-
-        $this->assertArrayNotHasKey('duration', $result);
+        return [
+            'north' => [0.0, 'N'],
+            'northeast' => [45.0, 'NO'],
+            'east' => [90.0, 'O'],
+            'southeast' => [135.0, 'ZO'],
+            'south' => [180.0, 'Z'],
+            'southwest' => [225.0, 'ZW'],
+            'west' => [270.0, 'W'],
+            'northwest' => [315.0, 'NW'],
+            '360 wraps to north' => [360.0, 'N'],
+        ];
     }
 
-    public function test_save_empty_fields(): void
+    #[DataProvider('beaufortProvider')]
+    public function test_wind_speed_to_beaufort(float $speed, int $expected): void
     {
-        $result = WeatherLoopBlock::save([]);
-
-        $this->assertSame('', $result['location']);
-        $this->assertSame('', $result['title']);
+        $this->assertSame($expected, WeatherLoopBlock::wind_speed_to_beaufort($speed));
     }
 
-    public function test_wind_deg_north(): void
+    /**
+     * @return array<string, array{float, int}>
+     */
+    public static function beaufortProvider(): array
     {
-        $this->assertSame('N', WeatherLoopBlock::wind_deg_to_direction(0.0));
-    }
-
-    public function test_wind_deg_east(): void
-    {
-        $this->assertSame('O', WeatherLoopBlock::wind_deg_to_direction(90.0));
-    }
-
-    public function test_wind_deg_south(): void
-    {
-        $this->assertSame('Z', WeatherLoopBlock::wind_deg_to_direction(180.0));
-    }
-
-    public function test_wind_deg_west(): void
-    {
-        $this->assertSame('W', WeatherLoopBlock::wind_deg_to_direction(270.0));
-    }
-
-    public function test_wind_deg_360_wraps_to_north(): void
-    {
-        $this->assertSame('N', WeatherLoopBlock::wind_deg_to_direction(360.0));
-    }
-
-    public function test_wind_deg_northeast(): void
-    {
-        $this->assertSame('NO', WeatherLoopBlock::wind_deg_to_direction(45.0));
-    }
-
-    public function test_wind_deg_southeast(): void
-    {
-        $this->assertSame('ZO', WeatherLoopBlock::wind_deg_to_direction(135.0));
-    }
-
-    public function test_wind_deg_southwest(): void
-    {
-        $this->assertSame('ZW', WeatherLoopBlock::wind_deg_to_direction(225.0));
-    }
-
-    public function test_wind_deg_northwest(): void
-    {
-        $this->assertSame('NW', WeatherLoopBlock::wind_deg_to_direction(315.0));
-    }
-
-    public function test_beaufort_calm(): void
-    {
-        $this->assertSame(0, WeatherLoopBlock::wind_speed_to_beaufort(0.0));
-    }
-
-    public function test_beaufort_light_breeze(): void
-    {
-        $this->assertSame(2, WeatherLoopBlock::wind_speed_to_beaufort(2.0));
-    }
-
-    public function test_beaufort_moderate_wind(): void
-    {
-        $this->assertSame(4, WeatherLoopBlock::wind_speed_to_beaufort(6.5));
-    }
-
-    public function test_beaufort_strong_gale(): void
-    {
-        $this->assertSame(9, WeatherLoopBlock::wind_speed_to_beaufort(22.0));
-    }
-
-    public function test_beaufort_hurricane(): void
-    {
-        $this->assertSame(12, WeatherLoopBlock::wind_speed_to_beaufort(40.0));
-    }
-
-    public function test_beaufort_boundary_value(): void
-    {
-        $this->assertSame(1, WeatherLoopBlock::wind_speed_to_beaufort(0.3));
+        return [
+            'calm' => [0.0, 0],
+            'boundary value 0.3 is force 1' => [0.3, 1],
+            'light breeze' => [2.0, 2],
+            'moderate wind' => [6.5, 4],
+            'strong gale' => [22.0, 9],
+            'hurricane' => [40.0, 12],
+        ];
     }
 
     public function test_build_returns_empty_when_no_location(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $block = ['location' => '', 'title' => 'Weer'];
         $this->assertSame([], WeatherLoopBlock::build($block));
     }
 
     public function test_build_returns_empty_when_no_provider(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')->once()->with('teksttv_openweather_api_key', '')->andReturn('');
         Functions\expect('apply_filters')->andReturn(null);
         Functions\expect('error_log')->andReturn(true);
@@ -165,9 +116,6 @@ class WeatherLoopBlockTest extends TestCase
 
     public function test_build_formats_output_correctly(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $mock_provider = \Mockery::mock(WeatherProvider::class);
         $mock_provider->shouldReceive('fetch')
             ->with('Breda,NL')
@@ -231,9 +179,6 @@ class WeatherLoopBlockTest extends TestCase
 
     public function test_build_returns_empty_when_fetch_fails(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $mock_provider = \Mockery::mock(WeatherProvider::class);
         $mock_provider->shouldReceive('fetch')->andReturn(null);
 
@@ -308,9 +253,6 @@ class WeatherLoopBlockTest extends TestCase
 
     public function test_build_uses_default_duration(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $mock_provider = \Mockery::mock(WeatherProvider::class);
         $mock_provider->shouldReceive('fetch')->andReturn([
             'city' => 'Breda',
