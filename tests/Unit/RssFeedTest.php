@@ -85,10 +85,12 @@ class RssFeedTest extends TestCase
         return new \SimpleXMLElement('<item xmlns:teksttv="' . RssFeed::XML_NAMESPACE . '">' . $output . '</item>');
     }
 
-    public function test_export_is_disabled_by_default(): void
+    public function test_disabled_export_renders_no_namespace_or_fields(): void
     {
         $this->features = Helpers::DEFAULT_FEATURES;
         $this->assertCount(0, $this->renderItem()->children(RssFeed::XML_NAMESPACE));
+        $this->expectOutputString('');
+        RssFeed::render_namespace();
     }
 
     public function test_exports_custom_title_and_xml_safe_html(): void
@@ -176,13 +178,6 @@ class RssFeedTest extends TestCase
     {
         $this->expectOutputString('');
         RssFeed::render_item();
-    }
-
-    public function test_namespace_is_only_registered_when_enabled(): void
-    {
-        $this->features = Helpers::DEFAULT_FEATURES;
-        $this->expectOutputString('');
-        RssFeed::render_namespace();
     }
 
     public function test_enabled_feed_validator_includes_local_midnight(): void
@@ -302,6 +297,8 @@ class RssFeedTest extends TestCase
     public function test_future_revisions_are_served_as_the_current_time(): void
     {
         Functions\when('is_feed')->justReturn(true);
+        // A later request start leaves the clock as the only cap.
+        $_SERVER['REQUEST_TIME'] = strtotime('2026-10-19 11:00:00 GMT');
         $this->revision = strtotime('2026-10-19 10:30:00 GMT');
         $this->assertSame('2026-10-19 10:00:00', RssFeed::last_modified('2026-10-01 12:00:00', 'GMT'));
     }

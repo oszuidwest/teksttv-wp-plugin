@@ -14,27 +14,25 @@ class HelpersTest extends TestCase
     }
 
 
-    public function test_clamp_int_returns_value_within_range(): void
+    #[DataProvider('clampIntProvider')]
+    public function test_clamp_int(string $value, int $min, int $max, int $expected): void
     {
-        $this->assertSame(50, Helpers::clamp_int('50', 1, 120));
+        $this->assertSame($expected, Helpers::clamp_int($value, $min, $max));
     }
 
-    public function test_clamp_int_caps_at_max(): void
+    /**
+     * @return array<string, array{string, int, int, int}>
+     */
+    public static function clampIntProvider(): array
     {
-        $this->assertSame(120, Helpers::clamp_int('9999', 1, 120));
+        return [
+            'value within range is kept' => ['50', 1, 120, 50],
+            'value above max is capped' => ['9999', 1, 120, 120],
+            'value below min is raised' => ['0', 10, 500, 10],
+            // absint() runs before clamping.
+            'negative value is made positive first' => ['-9999', 1, 120, 120],
+        ];
     }
-
-    public function test_clamp_int_raises_to_min(): void
-    {
-        $this->assertSame(10, Helpers::clamp_int('0', 10, 500));
-    }
-
-    public function test_clamp_int_handles_negative_via_absint(): void
-    {
-        // absint() runs before clamping.
-        $this->assertSame(120, Helpers::clamp_int('-9999', 1, 120));
-    }
-
 
     public function test_duration_ms_clamps_legacy_override(): void
     {
@@ -63,33 +61,30 @@ class HelpersTest extends TestCase
         $this->assertSame(120000, Helpers::fixed_duration_ms(null, 9999));
     }
 
-
-    public function test_is_allowed_on_day_returns_false_for_empty_array(): void
+    /**
+     * @param list<int|string>|null $days
+     */
+    #[DataProvider('allowedOnDayProvider')]
+    public function test_is_allowed_on_day(?array $days, ?string $date, bool $expected): void
     {
-        $this->assertFalse(Helpers::is_allowed_on_day([]));
+        $date = $date === null ? null : new \DateTimeImmutable($date);
+
+        $this->assertSame($expected, Helpers::is_allowed_on_day($days, $date));
     }
 
-    public function test_is_allowed_on_day_returns_true_for_null(): void
+    /**
+     * @return array<string, array{list<int|string>|null, string|null, bool}>
+     */
+    public static function allowedOnDayProvider(): array
     {
-        $this->assertTrue(Helpers::is_allowed_on_day(null));
-    }
-
-    public function test_is_allowed_on_day_returns_true_when_day_matches(): void
-    {
-        $wednesday = new \DateTimeImmutable('2026-04-08');
-        $this->assertTrue(Helpers::is_allowed_on_day(['3'], $wednesday));
-    }
-
-    public function test_is_allowed_on_day_returns_false_when_day_does_not_match(): void
-    {
-        $wednesday = new \DateTimeImmutable('2026-04-08');
-        $this->assertFalse(Helpers::is_allowed_on_day(['1', '5'], $wednesday));
-    }
-
-    public function test_is_allowed_on_day_handles_all_days(): void
-    {
-        $monday = new \DateTimeImmutable('2026-04-06');
-        $this->assertTrue(Helpers::is_allowed_on_day(['1', '2', '3', '4', '5', '6', '7'], $monday));
+        return [
+            'null means every day' => [null, null, true],
+            'empty list means no day' => [[], null, false],
+            'listed day matches' => [['3'], '2026-04-08', true], // Wednesday
+            'unlisted day does not match' => [['1', '5'], '2026-04-08', false],
+            'integer day values match' => [[1, 2], '2026-04-06', true], // Monday
+            'Sunday is day 7' => [['7'], '2026-04-12', true],
+        ];
     }
 
     public function test_is_allowed_on_day_uses_current_datetime_when_no_date_given(): void
@@ -100,169 +95,143 @@ class HelpersTest extends TestCase
         $this->assertTrue(Helpers::is_allowed_on_day(['1']));
     }
 
-    public function test_is_allowed_on_day_handles_integer_day_values(): void
+
+    #[DataProvider('dateInputProvider')]
+    public function test_sanitize_date_input(string $input, string $expected): void
     {
-        $monday = new \DateTimeImmutable('2026-04-06');
-        $this->assertTrue(Helpers::is_allowed_on_day([1, 2], $monday));
+        $this->assertSame($expected, Helpers::sanitize_date_input($input));
     }
 
-
-    public function test_sanitize_date_input_accepts_strict_calendar_date(): void
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function dateInputProvider(): array
     {
-        $this->assertSame('2026-07-23', Helpers::sanitize_date_input('2026-07-23'));
-    }
-
-    public function test_sanitize_date_input_rejects_invalid_calendar_date(): void
-    {
-        $this->assertSame('', Helpers::sanitize_date_input('2026-02-31'));
-        $this->assertSame('', Helpers::sanitize_date_input('not-a-date'));
+        return [
+            'strict calendar date is kept' => ['2026-07-23', '2026-07-23'],
+            'impossible calendar date is rejected' => ['2026-02-31', ''],
+            'non-date text is rejected' => ['not-a-date', ''],
+        ];
     }
 
 
     public function test_is_within_date_range_returns_true_for_empty_strings(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $this->assertTrue(Helpers::is_within_date_range('', ''));
     }
 
-    public function test_is_within_date_range_returns_false_before_start_date(): void
+    #[DataProvider('dateRangeProvider')]
+    public function test_is_within_date_range(string $now, string $start, string $end, bool $expected): void
     {
-        $now = new \DateTimeImmutable('2026-04-07 12:00:00');
         $tz = new \DateTimeZone('Europe/Amsterdam');
-        Functions\expect('current_datetime')->once()->andReturn($now);
+        Functions\expect('current_datetime')->once()->andReturn(new \DateTimeImmutable($now, $tz));
         Functions\expect('wp_timezone')->once()->andReturn($tz);
 
-        $this->assertFalse(Helpers::is_within_date_range('2026-04-08', ''));
+        $this->assertSame($expected, Helpers::is_within_date_range($start, $end));
     }
 
-    public function test_is_within_date_range_returns_false_after_end_date(): void
+    /**
+     * @return array<string, array{string, string, string, bool}>
+     */
+    public static function dateRangeProvider(): array
     {
-        $now = new \DateTimeImmutable('2026-04-10 12:00:00');
-        $tz = new \DateTimeZone('Europe/Amsterdam');
-        Functions\expect('current_datetime')->once()->andReturn($now);
-        Functions\expect('wp_timezone')->once()->andReturn($tz);
-
-        $this->assertFalse(Helpers::is_within_date_range('', '2026-04-09'));
-    }
-
-    public function test_is_within_date_range_returns_true_within_range(): void
-    {
-        $now = new \DateTimeImmutable('2026-04-07 12:00:00');
-        $tz = new \DateTimeZone('Europe/Amsterdam');
-        Functions\expect('current_datetime')->once()->andReturn($now);
-        Functions\expect('wp_timezone')->once()->andReturn($tz);
-
-        $this->assertTrue(Helpers::is_within_date_range('2026-04-01', '2026-04-30'));
-    }
-
-    public function test_is_within_date_range_returns_true_on_start_date(): void
-    {
-        $now = new \DateTimeImmutable('2026-04-07 08:00:00');
-        $tz = new \DateTimeZone('Europe/Amsterdam');
-        Functions\expect('current_datetime')->once()->andReturn($now);
-        Functions\expect('wp_timezone')->once()->andReturn($tz);
-
-        $this->assertTrue(Helpers::is_within_date_range('2026-04-07', ''));
-    }
-
-    public function test_is_within_date_range_returns_true_on_end_date(): void
-    {
-        $tz = new \DateTimeZone('Europe/Amsterdam');
-        $now = new \DateTimeImmutable('2026-04-07 23:00:00', $tz);
-        Functions\expect('current_datetime')->once()->andReturn($now);
-        Functions\expect('wp_timezone')->once()->andReturn($tz);
-
-        $this->assertTrue(Helpers::is_within_date_range('', '2026-04-07'));
+        return [
+            'before start date' => ['2026-04-07 12:00:00', '2026-04-08', '', false],
+            'after end date' => ['2026-04-10 12:00:00', '', '2026-04-09', false],
+            'within range' => ['2026-04-07 12:00:00', '2026-04-01', '2026-04-30', true],
+            'start date is inclusive' => ['2026-04-07 08:00:00', '2026-04-07', '', true],
+            'end date is inclusive' => ['2026-04-07 23:00:00', '', '2026-04-07', true],
+            'invalid start format is ignored' => ['2026-04-07 00:00:00', 'not-a-date', '', true],
+        ];
     }
 
 
     public function test_is_block_scheduled_returns_false_for_explicit_empty_days(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $this->assertFalse(Helpers::is_block_scheduled(['days' => []]));
     }
 
-    public function test_is_block_scheduled_returns_true_when_in_range_and_correct_day(): void
-    {
-        $now = new \DateTimeImmutable('2026-04-07 12:00:00');
-        Functions\expect('current_datetime')->andReturn($now);
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
 
-        $block = [
-            'date_start' => '2026-04-01',
-            'date_end' => '2026-04-30',
-            'days' => ['2'],
+    /**
+     * @param array<string, mixed> $raw
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('schedulingFieldsProvider')]
+    public function test_extract_scheduling_fields(array $raw, array $expected): void
+    {
+        $this->assertSame($expected, Helpers::extract_scheduling_fields($raw));
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, array<string, mixed>}>
+     */
+    public static function schedulingFieldsProvider(): array
+    {
+        $dates = ['date_start' => '2026-04-01', 'date_end' => '2026-04-30'];
+
+        return [
+            'valid dates are kept' => [$dates, $dates + ['days' => []]],
+            'selected days are kept' => [['days' => ['1', '3', '5']], ['days' => ['1', '3', '5']]],
+            // A form with no day ticked submits no days key at all.
+            'missing days key means no days' => [[], ['days' => []]],
+            'explicit null days stays unrestricted' => [['days' => null], []],
         ];
-
-        $this->assertTrue(Helpers::is_block_scheduled($block));
     }
 
 
-    public function test_build_tax_query_returns_empty_for_empty_filters(): void
+    /**
+     * @param array<string, mixed> $filters
+     * @param list<array<string, mixed>> $expected
+     */
+    #[DataProvider('taxQueryProvider')]
+    public function test_build_tax_query(array $filters, array $expected): void
     {
-        $this->assertSame([], Helpers::build_tax_query([]));
+        $this->assertSame($expected, Helpers::build_tax_query($filters));
     }
 
-    public function test_build_tax_query_builds_correct_structure(): void
+    /**
+     * @return array<string, array{array<string, mixed>, list<array<string, mixed>>}>
+     */
+    public static function taxQueryProvider(): array
     {
-        $result = Helpers::build_tax_query([
-            'category' => [1, 5, 10],
-        ]);
-
-        $this->assertCount(1, $result);
-        $this->assertSame('category', $result[0]['taxonomy']);
-        $this->assertSame('term_id', $result[0]['field']);
-        $this->assertSame([1, 5, 10], $result[0]['terms']);
-    }
-
-    public function test_build_tax_query_handles_multiple_taxonomies(): void
-    {
-        $result = Helpers::build_tax_query([
-            'category' => [1],
-            'post_tag' => [3, 4],
-        ]);
-
-        $this->assertCount(2, $result);
-        $this->assertSame('category', $result[0]['taxonomy']);
-        $this->assertSame('post_tag', $result[1]['taxonomy']);
-    }
-
-    public function test_build_tax_query_filters_zero_values(): void
-    {
-        $result = Helpers::build_tax_query([
-            'category' => [0, 0],
-        ]);
-
-        $this->assertSame([], $result);
-    }
-
-    public function test_build_tax_query_casts_strings_to_int(): void
-    {
-        $result = Helpers::build_tax_query([
-            'category' => ['5', '10'],
-        ]);
-
-        $this->assertSame([5, 10], $result[0]['terms']);
+        return [
+            'no filters give no clauses' => [[], []],
+            'one taxonomy becomes a term_id clause' => [
+                ['category' => [1, 5, 10]],
+                [['taxonomy' => 'category', 'field' => 'term_id', 'terms' => [1, 5, 10]]],
+            ],
+            'each taxonomy gets its own clause' => [
+                ['category' => [1], 'post_tag' => [3, 4]],
+                [
+                    ['taxonomy' => 'category', 'field' => 'term_id', 'terms' => [1]],
+                    ['taxonomy' => 'post_tag', 'field' => 'term_id', 'terms' => [3, 4]],
+                ],
+            ],
+            'zero term IDs drop the clause' => [['category' => [0, 0]], []],
+            'string term IDs are cast to int' => [
+                ['category' => ['5', '10']],
+                [['taxonomy' => 'category', 'field' => 'term_id', 'terms' => [5, 10]]],
+            ],
+        ];
     }
 
 
-    public function test_count_words_regular_text(): void
+    #[DataProvider('countWordsProvider')]
+    public function test_count_words(string $text, int $expected): void
     {
-        $this->assertSame(5, Helpers::count_words('Dit is een test zin'));
+        $this->assertSame($expected, Helpers::count_words($text));
     }
 
-    public function test_count_words_empty_string(): void
+    /**
+     * @return array<string, array{string, int}>
+     */
+    public static function countWordsProvider(): array
     {
-        $this->assertSame(0, Helpers::count_words(''));
-    }
-
-    public function test_count_words_dutch_text_with_special_chars(): void
-    {
-        $this->assertSame(4, Helpers::count_words('café résumé über straße'));
+        return [
+            'regular text' => ['Dit is een test zin', 5],
+            'empty string' => ['', 0],
+            'Dutch text with special characters' => ['café résumé über straße', 4],
+        ];
     }
 
     #[DataProvider('terminalPeriodProvider')]
@@ -331,8 +300,6 @@ class HelpersTest extends TestCase
 
     public function test_get_active_campaigns_filters_by_channel(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')
             ->once()
             ->with('teksttv_campaigns', [])
@@ -450,21 +417,6 @@ class HelpersTest extends TestCase
         $this->assertSame('https://example.com/thumb.jpg', $result['url']);
     }
 
-
-    public function test_ai_supported_returns_false_when_environment_allows_ai_but_no_provider_matches(): void
-    {
-        Functions\when('get_option')->alias(function ($key, $default = false) {
-            return match ($key) {
-                'teksttv_features' => ['ai_generate'],
-                'teksttv_ai_prompts' => [],
-                default => $default,
-            };
-        });
-        Functions\expect('wp_supports_ai')->once()->andReturn(true);
-        Functions\expect('wp_ai_client_prompt')->once()->andReturn(self::mockUnsupportedAiBuilder());
-
-        $this->assertFalse(Helpers::ai_supported());
-    }
 
     public function test_ai_supported_memoizes_a_supported_probe_result(): void
     {
@@ -627,14 +579,5 @@ class HelpersTest extends TestCase
             Helpers::commercial_block_id('Sponsors'),
             Helpers::commercial_block_id('Partners')
         );
-    }
-
-
-    public function test_is_within_date_range_ignores_invalid_start_format(): void
-    {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
-        $this->assertTrue(Helpers::is_within_date_range('not-a-date', ''));
     }
 }

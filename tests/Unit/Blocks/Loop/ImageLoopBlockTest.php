@@ -3,54 +3,44 @@
 namespace TekstTV\Tests\Unit\Blocks\Loop;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Blocks\Loop\ImageLoopBlock;
 use TekstTV\Tests\Unit\TestCase;
 
 class ImageLoopBlockTest extends TestCase
 {
-    public function test_save_with_id(): void
+    /**
+     * @param array<string, string> $raw
+     * @param array<string, int> $expected
+     */
+    #[DataProvider('saveProvider')]
+    public function test_save(array $raw, array $expected): void
     {
-        $result = ImageLoopBlock::save(['image_id' => '42']);
-        $this->assertSame(42, $result['image_id']);
+        $this->assertSame($expected, ImageLoopBlock::save($raw));
     }
 
-    public function test_save_with_duration(): void
+    /**
+     * @return array<string, array{array<string, string>, array<string, int>}>
+     */
+    public static function saveProvider(): array
     {
-        $result = ImageLoopBlock::save(['image_id' => '42', 'duration' => '10']);
-        $this->assertSame(10, $result['duration']);
+        return [
+            'image id is cast to int' => [['image_id' => '42'], ['image_id' => 42]],
+            'duration is stored' => [['image_id' => '42', 'duration' => '10'], ['image_id' => 42, 'duration' => 10]],
+            'empty duration is omitted' => [['image_id' => '42', 'duration' => ''], ['image_id' => 42]],
+            'duration is clamped to UI max' => [['image_id' => '42', 'duration' => '9999'], ['image_id' => 42, 'duration' => 120]],
+            'missing image id defaults to zero' => [[], ['image_id' => 0]],
+        ];
     }
-
-    public function test_save_omits_empty_duration(): void
-    {
-        $result = ImageLoopBlock::save(['image_id' => '42', 'duration' => '']);
-        $this->assertArrayNotHasKey('duration', $result);
-    }
-
-    public function test_save_clamps_duration_to_ui_max(): void
-    {
-        $result = ImageLoopBlock::save(['image_id' => '42', 'duration' => '9999']);
-        $this->assertSame(120, $result['duration']);
-    }
-
-    public function test_save_defaults_to_zero(): void
-    {
-        $result = ImageLoopBlock::save([]);
-        $this->assertSame(0, $result['image_id']);
-    }
-
 
     public function test_build_returns_empty_when_no_image_id(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
 
         $this->assertSame([], ImageLoopBlock::build(['image_id' => 0]));
     }
 
     public function test_build_returns_slide_with_custom_duration(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('wp_get_attachment_image_url')->once()->with(42, 'large')->andReturn('https://example.com/image.jpg');
         Functions\expect('wp_get_attachment_caption')->once()->with(42)->andReturn('');
         Functions\expect('apply_filters')->andReturnUsing(function ($tag, $value) {
@@ -68,8 +58,6 @@ class ImageLoopBlockTest extends TestCase
 
     public function test_build_uses_default_duration(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('wp_get_attachment_image_url')->andReturn('https://example.com/image.jpg');
         Functions\expect('wp_get_attachment_caption')->andReturn('');
         Functions\expect('get_option')->once()->with('teksttv_duration_image', 7)->andReturn(7);
@@ -82,8 +70,6 @@ class ImageLoopBlockTest extends TestCase
 
     public function test_build_returns_empty_when_attachment_not_found(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('wp_get_attachment_image_url')->andReturn(false);
 
         $block = ['image_id' => 999];
@@ -99,23 +85,9 @@ class ImageLoopBlockTest extends TestCase
         $this->assertSame([], ImageLoopBlock::build(['image_id' => 42, 'duration' => 7]));
     }
 
-    public function test_build_includes_caption(): void
-    {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-        Functions\expect('wp_get_attachment_image_url')->andReturn('https://example.com/photo.jpg');
-        Functions\expect('wp_get_attachment_caption')->andReturn('Een mooie foto');
-        Functions\expect('get_option')->once()->with('teksttv_duration_image', 7)->andReturn(7);
-
-        $result = ImageLoopBlock::build(['image_id' => 42]);
-
-        $this->assertSame('Een mooie foto', $result[0]['caption']);
-    }
-
     public function test_build_includes_attribution(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
+        // Also the only check that the block passes the image_slide slot to the URL filter.
         Functions\expect('wp_get_attachment_image_url')->andReturn('https://example.com/photo.jpg');
         Functions\expect('wp_get_attachment_caption')->andReturn('');
         Functions\expect('apply_filters')
@@ -136,8 +108,6 @@ class ImageLoopBlockTest extends TestCase
 
     public function test_build_includes_both_caption_and_attribution(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('wp_get_attachment_image_url')->andReturn('https://example.com/photo.jpg');
         Functions\expect('wp_get_attachment_caption')->andReturn('Zonsondergang');
         Functions\expect('apply_filters')->andReturn('Foto: ANP');

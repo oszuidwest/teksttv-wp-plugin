@@ -3,8 +3,8 @@
 namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\CommercialsPage;
-use TekstTV\Helpers;
 
 class CommercialsPageTest extends TestCase
 {
@@ -38,107 +38,68 @@ class CommercialsPageTest extends TestCase
         CommercialsPage::register_menu();
     }
 
-
-    public function test_sanitize_commercial_blocks_preserves_submitted_id_on_rename(): void
+    /**
+     * @param list<array{id: string, label: string}> $expected
+     */
+    #[DataProvider('commercialBlockRows')]
+    public function test_sanitize_commercial_blocks(mixed $raw, array $expected): void
     {
-        // Renames preserve referenced IDs.
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => 'cblock_existing', 'label' => 'Nieuwe naam'],
-        ]);
-
-        $this->assertSame([['id' => 'cblock_existing', 'label' => 'Nieuwe naam']], $result);
+        $this->assertSame($expected, CommercialsPage::sanitize_commercial_blocks($raw));
     }
 
-    public function test_sanitize_commercial_blocks_derives_id_for_new_row(): void
+    /**
+     * IDs derived from a label are Helpers::commercial_block_id(): 'grp_' plus the first
+     * 12 hex characters of md5(label). Sponsors => grp_e881053494ad, Duplicaat => grp_291663e01634.
+     *
+     * @return array<string, array{mixed, list<array{id: string, label: string}>}>
+     */
+    public static function commercialBlockRows(): array
     {
-        // New rows derive stable IDs.
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => '', 'label' => 'Sponsors'],
-        ]);
-
-        $this->assertSame([
-            ['id' => Helpers::commercial_block_id('Sponsors'), 'label' => 'Sponsors'],
-        ], $result);
-    }
-
-    public function test_sanitize_commercial_blocks_drops_empty_labels(): void
-    {
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => 'cblock_a', 'label' => 'Sponsors'],
-            ['id' => 'cblock_b', 'label' => ''],
-        ]);
-
-        $this->assertSame([['id' => 'cblock_a', 'label' => 'Sponsors']], $result);
-    }
-
-    public function test_sanitize_commercial_blocks_reassigns_colliding_id(): void
-    {
-        // Preserve both rows when IDs collide.
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => 'cblock_a', 'label' => 'Sponsors'],
-            ['id' => 'cblock_a', 'label' => 'Duplicaat'],
-        ]);
-
-        $this->assertCount(2, $result);
-        $this->assertSame('cblock_a', $result[0]['id']);
-        $this->assertSame(Helpers::commercial_block_id('Duplicaat'), $result[1]['id']);
-        $this->assertNotSame($result[0]['id'], $result[1]['id']);
-    }
-
-    public function test_sanitize_commercial_blocks_drops_duplicate_new_rows_with_same_label(): void
-    {
-        // Duplicate new labels collapse.
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => '', 'label' => 'Sponsors'],
-            ['id' => '', 'label' => 'Sponsors'],
-        ]);
-
-        $this->assertCount(1, $result);
-        $this->assertSame(Helpers::commercial_block_id('Sponsors'), $result[0]['id']);
-    }
-
-    public function test_sanitize_commercial_blocks_drops_new_row_with_existing_label(): void
-    {
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => 'cblock_existing', 'label' => 'Sponsors'],
-            ['id' => '', 'label' => 'Sponsors'],
-        ]);
-
-        $this->assertSame([['id' => 'cblock_existing', 'label' => 'Sponsors']], $result);
-    }
-
-    public function test_sanitize_commercial_blocks_keeps_new_block_when_derived_id_hits_renamed_block(): void
-    {
-        // Reused old labels must not collide with renamed blocks.
-        $renamed_id = Helpers::commercial_block_id('Sponsors');
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => $renamed_id, 'label' => 'Oude sponsors'],
-            ['id' => '', 'label' => 'Sponsors'],
-        ]);
-
-        $this->assertCount(2, $result);
-        $this->assertSame($renamed_id, $result[0]['id']);
-        $this->assertSame('Sponsors', $result[1]['label']);
-        $this->assertNotSame($result[0]['id'], $result[1]['id']);
-    }
-
-    public function test_sanitize_commercial_blocks_collapses_repeated_label_behind_suffixed_id(): void
-    {
-        // Repeated labels collapse even after suffixing a collision.
-        $renamed_id = Helpers::commercial_block_id('Sponsors');
-        $result = CommercialsPage::sanitize_commercial_blocks([
-            ['id' => $renamed_id, 'label' => 'Oude sponsors'],
-            ['id' => '', 'label' => 'Sponsors'],
-            ['id' => '', 'label' => 'Sponsors'],
-        ]);
-
-        $this->assertCount(2, $result);
-        $this->assertSame('Sponsors', $result[1]['label']);
-    }
-
-    public function test_sanitize_commercial_blocks_non_array_returns_empty(): void
-    {
-        $this->assertSame([], CommercialsPage::sanitize_commercial_blocks('not an array'));
+        return [
+            // Renames preserve referenced IDs.
+            'rename keeps submitted id' => [
+                [['id' => 'cblock_existing', 'label' => 'Nieuwe naam']],
+                [['id' => 'cblock_existing', 'label' => 'Nieuwe naam']],
+            ],
+            // New rows derive stable IDs.
+            'new row derives id from label' => [
+                [['id' => '', 'label' => 'Sponsors']],
+                [['id' => 'grp_e881053494ad', 'label' => 'Sponsors']],
+            ],
+            'empty labels are dropped' => [
+                [['id' => 'cblock_a', 'label' => 'Sponsors'], ['id' => 'cblock_b', 'label' => '']],
+                [['id' => 'cblock_a', 'label' => 'Sponsors']],
+            ],
+            // Preserve both rows when IDs collide.
+            'colliding id is reassigned' => [
+                [['id' => 'cblock_a', 'label' => 'Sponsors'], ['id' => 'cblock_a', 'label' => 'Duplicaat']],
+                [['id' => 'cblock_a', 'label' => 'Sponsors'], ['id' => 'grp_291663e01634', 'label' => 'Duplicaat']],
+            ],
+            // Duplicate new labels collapse.
+            'duplicate new rows with same label collapse' => [
+                [['id' => '', 'label' => 'Sponsors'], ['id' => '', 'label' => 'Sponsors']],
+                [['id' => 'grp_e881053494ad', 'label' => 'Sponsors']],
+            ],
+            'new row with existing label is dropped' => [
+                [['id' => 'cblock_existing', 'label' => 'Sponsors'], ['id' => '', 'label' => 'Sponsors']],
+                [['id' => 'cblock_existing', 'label' => 'Sponsors']],
+            ],
+            // Reused old labels must not collide with renamed blocks.
+            'new block is kept when derived id hits renamed block' => [
+                [['id' => 'grp_e881053494ad', 'label' => 'Oude sponsors'], ['id' => '', 'label' => 'Sponsors']],
+                [['id' => 'grp_e881053494ad', 'label' => 'Oude sponsors'], ['id' => 'grp_e881053494ad_2', 'label' => 'Sponsors']],
+            ],
+            // Repeated labels collapse even after suffixing a collision.
+            'repeated label collapses behind suffixed id' => [
+                [
+                    ['id' => 'grp_e881053494ad', 'label' => 'Oude sponsors'],
+                    ['id' => '', 'label' => 'Sponsors'],
+                    ['id' => '', 'label' => 'Sponsors'],
+                ],
+                [['id' => 'grp_e881053494ad', 'label' => 'Oude sponsors'], ['id' => 'grp_e881053494ad_2', 'label' => 'Sponsors']],
+            ],
+            'non-array returns empty' => ['not an array', []],
+        ];
     }
 
     public function test_campaign_save_reassigns_duplicate_submitted_ids(): void
@@ -206,12 +167,13 @@ class CommercialsPageTest extends TestCase
         $this->assertSame('', $updates['teksttv_campaigns'][0]['commercial_block_id']);
     }
 
-    public function test_save_rejects_invalid_nonce(): void
+    #[DataProvider('rejectedSaves')]
+    public function test_save_rejects_request(string $nonce, bool $nonce_valid, int $capability_checks): void
     {
         $previous_post = $_POST;
-        $_POST = ['teksttv_commercials_nonce' => 'invalid'];
-        Functions\expect('wp_verify_nonce')->once()->with('invalid', 'teksttv_save_commercials')->andReturn(false);
-        Functions\expect('current_user_can')->never();
+        $_POST = ['teksttv_commercials_nonce' => $nonce];
+        Functions\expect('wp_verify_nonce')->once()->with($nonce, 'teksttv_save_commercials')->andReturn($nonce_valid);
+        Functions\expect('current_user_can')->times($capability_checks)->with('manage_teksttv_commercials')->andReturn(false);
         Functions\expect('update_option')->never();
         Functions\when('add_settings_error')->justReturn(null);
 
@@ -222,19 +184,14 @@ class CommercialsPageTest extends TestCase
         }
     }
 
-    public function test_save_rejects_missing_commercials_capability(): void
+    /**
+     * @return array<string, array{string, bool, int}>
+     */
+    public static function rejectedSaves(): array
     {
-        $previous_post = $_POST;
-        $_POST = ['teksttv_commercials_nonce' => 'valid'];
-        Functions\expect('wp_verify_nonce')->once()->with('valid', 'teksttv_save_commercials')->andReturn(true);
-        Functions\expect('current_user_can')->once()->with('manage_teksttv_commercials')->andReturn(false);
-        Functions\expect('update_option')->never();
-        Functions\when('add_settings_error')->justReturn(null);
-
-        try {
-            self::callPrivate(CommercialsPage::class, 'handle_save');
-        } finally {
-            $_POST = $previous_post;
-        }
+        return [
+            'invalid nonce' => ['invalid', false, 0],
+            'missing commercials capability' => ['valid', true, 1],
+        ];
     }
 }

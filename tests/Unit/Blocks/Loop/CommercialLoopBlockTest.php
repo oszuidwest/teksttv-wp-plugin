@@ -3,89 +3,65 @@
 namespace TekstTV\Tests\Unit\Blocks\Loop;
 
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\Blocks\Loop\CommercialLoopBlock;
 use TekstTV\Tests\Unit\TestCase;
 
 class CommercialLoopBlockTest extends TestCase
 {
-    public function test_save_with_commercial_blocks(): void
+    /**
+     * @param array<string, mixed> $raw
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('saveProvider')]
+    public function test_save(array $raw, array $expected): void
     {
-        // Runtime lookup uses stable IDs.
-        $result = CommercialLoopBlock::save([
-            'commercial_block_ids' => ['cblock_aaa111', 'cblock_bbb222'],
-            'intro_image_id' => '10',
-            'outro_image_id' => '20',
-        ]);
-
-        $this->assertSame(['cblock_aaa111', 'cblock_bbb222'], $result['commercial_block_ids']);
-        $this->assertSame(10, $result['intro_image_id']);
-        $this->assertSame(20, $result['outro_image_id']);
+        $this->assertSame($expected, CommercialLoopBlock::save($raw));
     }
 
-    public function test_save_filters_empty_commercial_blocks(): void
+    /**
+     * @return array<string, array{array<string, mixed>, array<string, mixed>}>
+     */
+    public static function saveProvider(): array
     {
-        $result = CommercialLoopBlock::save([
-            'commercial_block_ids' => ['cblock_aaa111', '', 'cblock_bbb222'],
-        ]);
-
-        $this->assertSame(['cblock_aaa111', 'cblock_bbb222'], $result['commercial_block_ids']);
-    }
-
-    public function test_save_with_limit(): void
-    {
-        $result = CommercialLoopBlock::save([
-            'commercial_block_ids' => ['A'],
-            'limit' => '5',
-        ]);
-
-        $this->assertSame(5, $result['limit']);
-    }
-
-    public function test_save_omits_empty_limit(): void
-    {
-        $result = CommercialLoopBlock::save([
-            'commercial_block_ids' => ['A'],
-            'limit' => '',
-        ]);
-
-        $this->assertArrayNotHasKey('limit', $result);
-    }
-
-    public function test_save_clamps_limit_to_ui_max(): void
-    {
-        $result = CommercialLoopBlock::save([
-            'commercial_block_ids' => ['A'],
-            'limit' => '9999',
-        ]);
-
-        $this->assertSame(100, $result['limit']);
-    }
-
-    public function test_save_empty_commercial_blocks_defaults(): void
-    {
-        $result = CommercialLoopBlock::save([]);
-
-        $this->assertSame([], $result['commercial_block_ids']);
-        $this->assertSame(0, $result['intro_image_id']);
-        $this->assertSame(0, $result['outro_image_id']);
-    }
-
-    public function test_save_non_array_commercial_blocks(): void
-    {
-        $result = CommercialLoopBlock::save(['commercial_block_ids' => 'single']);
-
-        $this->assertSame([], $result['commercial_block_ids']);
+        return [
+            // Runtime lookup uses stable IDs.
+            'commercial blocks and transition images are stored' => [
+                ['commercial_block_ids' => ['cblock_aaa111', 'cblock_bbb222'], 'intro_image_id' => '10', 'outro_image_id' => '20'],
+                ['commercial_block_ids' => ['cblock_aaa111', 'cblock_bbb222'], 'intro_image_id' => 10, 'outro_image_id' => 20],
+            ],
+            'empty commercial block ids are dropped' => [
+                ['commercial_block_ids' => ['cblock_aaa111', '', 'cblock_bbb222']],
+                ['commercial_block_ids' => ['cblock_aaa111', 'cblock_bbb222'], 'intro_image_id' => 0, 'outro_image_id' => 0],
+            ],
+            'limit is stored' => [
+                ['commercial_block_ids' => ['A'], 'limit' => '5'],
+                ['commercial_block_ids' => ['a'], 'intro_image_id' => 0, 'outro_image_id' => 0, 'limit' => 5],
+            ],
+            'empty limit is omitted' => [
+                ['commercial_block_ids' => ['A'], 'limit' => ''],
+                ['commercial_block_ids' => ['a'], 'intro_image_id' => 0, 'outro_image_id' => 0],
+            ],
+            'limit is clamped to UI max' => [
+                ['commercial_block_ids' => ['A'], 'limit' => '9999'],
+                ['commercial_block_ids' => ['a'], 'intro_image_id' => 0, 'outro_image_id' => 0, 'limit' => 100],
+            ],
+            'missing fields default to empty' => [
+                [],
+                ['commercial_block_ids' => [], 'intro_image_id' => 0, 'outro_image_id' => 0],
+            ],
+            'non-array commercial block ids are ignored' => [
+                ['commercial_block_ids' => 'single'],
+                ['commercial_block_ids' => [], 'intro_image_id' => 0, 'outro_image_id' => 0],
+            ],
+        ];
     }
 
     public function test_build_returns_empty_when_no_commercial_blocks(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
-
         $block = ['commercial_block_ids' => []];
         $this->assertSame([], CommercialLoopBlock::build($block, 'tv1'));
     }
-
 
     public function test_build_with_campaigns(): void
     {
@@ -119,8 +95,6 @@ class CommercialLoopBlockTest extends TestCase
 
     public function test_build_filters_by_channel(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')
             ->once()
             ->with('teksttv_campaigns', [])
@@ -140,8 +114,6 @@ class CommercialLoopBlockTest extends TestCase
 
     public function test_build_rotation_limit(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')
             ->once()
             ->with('teksttv_campaigns', [])
@@ -167,8 +139,6 @@ class CommercialLoopBlockTest extends TestCase
 
     public function test_build_intro_outro(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')
             ->once()
             ->with('teksttv_campaigns', [])
@@ -199,8 +169,6 @@ class CommercialLoopBlockTest extends TestCase
 
     public function test_build_no_intro_outro_when_no_matching_campaigns(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\expect('get_option')
             ->once()
             ->with('teksttv_campaigns', [])
@@ -218,8 +186,6 @@ class CommercialLoopBlockTest extends TestCase
 
     public function test_build_uses_default_duration(): void
     {
-        Functions\expect('current_datetime')->andReturn(new \DateTimeImmutable('2026-04-07'));
-        Functions\expect('wp_timezone')->andReturn(new \DateTimeZone('UTC'));
         Functions\when('get_option')->alias(function (string $name, $default = false) {
             if ($name === 'teksttv_campaigns') {
                 return [
