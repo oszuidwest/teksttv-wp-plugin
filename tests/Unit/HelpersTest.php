@@ -29,8 +29,8 @@ class HelpersTest extends TestCase
             'value within range is kept' => ['50', 1, 120, 50],
             'value above max is capped' => ['9999', 1, 120, 120],
             'value below min is raised' => ['0', 10, 500, 10],
-            // absint() runs before clamping.
-            'negative value is made positive first' => ['-9999', 1, 120, 120],
+            // A negative number must not flip to a large positive one.
+            'negative value becomes the minimum' => ['-9999', 1, 120, 1],
         ];
     }
 
