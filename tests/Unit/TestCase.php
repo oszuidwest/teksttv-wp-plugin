@@ -30,6 +30,8 @@ abstract class TestCase extends PHPUnitTestCase
         $registry_types->setValue(null, []);
         $ai_cache = new \ReflectionProperty(Helpers::class, 'ai_supported_cache');
         $ai_cache->setValue(null, null);
+        $taxonomies_cache = new \ReflectionProperty(Helpers::class, 'post_taxonomies_cache');
+        $taxonomies_cache->setValue(null, null);
     }
 
     protected function tearDown(): void

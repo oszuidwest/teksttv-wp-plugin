@@ -73,8 +73,8 @@ echo '<h1>' . esc_html('Inhoud & AI') . '</h1>';
                 <tr>
                     <th scope="row"><label for="teksttv_ai_word_limit_photo"><?php echo esc_html('Woordlimiet met foto'); ?></label></th>
                     <td>
-                        <input type="number" id="teksttv_ai_word_limit_photo" name="teksttv_ai_prompts[word_limit_photo]" value="<?php echo esc_attr((string) $prompts['word_limit_photo']); ?>" min="10" max="500" class="small-text" /> <?php echo esc_html('woorden'); ?>
-                        <p class="description"><?php echo esc_html('Aantal woorden wanneer er een foto naast de tekst staat. De juiste limiet vult automatisch de {{words}}-placeholder.'); ?></p>
+                        <input type="number" id="teksttv_ai_word_limit_photo" name="teksttv_ai_prompts[word_limit_photo]" value="<?php echo esc_attr((string) $prompts['word_limit_photo']); ?>" min="0" max="500" class="small-text" /> <?php echo esc_html('woorden'); ?>
+                        <p class="description"><?php echo esc_html('Aantal woorden wanneer er een foto naast de tekst staat. De juiste limiet vult automatisch de {{words}}-placeholder. Stel 0 in om dezelfde limiet als zonder foto te gebruiken.'); ?></p>
                     </td>
                 </tr>
                 <tr>
