@@ -245,7 +245,7 @@ class Helpers
     /** @param mixed $value */
     public static function clamp_int(mixed $value, int $min, int $max): int
     {
-        return max($min, min($max, absint($value)));
+        return max($min, min($max, (int) $value));
     }
 
     public const DURATION_MIN_SECONDS = 1;
