@@ -13,19 +13,17 @@ class OpenWeatherProviderTest extends TestCase
 
         Functions\when('sanitize_title')->justReturn('bredanl');
         $keys = [];
-        Functions\expect('get_transient')
-            ->twice()
-            ->andReturnUsing(static function (string $key) use (&$keys, $cached_data): array {
-                $keys[] = $key;
-                return $cached_data;
-            });
+        Functions\when('get_transient')->alias(static function (string $key) use (&$keys, $cached_data): array {
+            $keys[] = $key;
+            return $cached_data;
+        });
         Functions\expect('wp_remote_get')->never();
 
         $this->assertSame($cached_data, (new OpenWeatherProvider('test-api-key'))->fetch('Breda,NL'));
-        (new OpenWeatherProvider('other-api-key'))->fetch('Breda,NL');
-
+        $this->assertSame($cached_data, (new OpenWeatherProvider('other-api-key'))->fetch('Breda,NL'));
+        $this->assertCount(2, $keys);
         $this->assertStringContainsString('bredanl', $keys[0]);
-        // Each API key gets its own cache entry.
+        $this->assertStringContainsString('bredanl', $keys[1]);
         $this->assertNotSame($keys[0], $keys[1]);
     }
 
@@ -39,14 +37,9 @@ class OpenWeatherProviderTest extends TestCase
         // Null must come from the checked failure, not from the exception catch.
         Functions\expect('error_log')->never();
 
-        Functions\when('get_transient')->alias(function (string $key) {
-            return false;
-        });
+        Functions\when('get_transient')->justReturn(false);
 
-        $provider = new OpenWeatherProvider('test-api-key');
-        $result = $provider->fetch('Onbekend');
-
-        $this->assertNull($result);
+        $this->assertNull((new OpenWeatherProvider('test-api-key'))->fetch('Onbekend'));
     }
 
     public function test_fetch_returns_null_when_api_returns_error(): void
@@ -59,17 +52,11 @@ class OpenWeatherProviderTest extends TestCase
         // Null must come from the checked failure, not from the exception catch.
         Functions\expect('error_log')->never();
 
-        Functions\when('get_transient')->alias(function (string $key) {
-            if ($key === 'teksttv_geo_bredanl') {
-                return ['lat' => 51.59, 'lon' => 4.78, 'name' => 'Breda'];
-            }
-            return false;
-        });
+        Functions\when('get_transient')->alias(
+            static fn(string $key) => $key === 'teksttv_geo_bredanl' ? ['lat' => 51.59, 'lon' => 4.78, 'name' => 'Breda'] : false
+        );
 
-        $provider = new OpenWeatherProvider('invalid-key');
-        $result = $provider->fetch('Breda,NL');
-
-        $this->assertNull($result);
+        $this->assertNull((new OpenWeatherProvider('invalid-key'))->fetch('Breda,NL'));
     }
 
     public function test_fetch_returns_null_on_http_error(): void
@@ -94,10 +81,7 @@ class OpenWeatherProviderTest extends TestCase
         // Null must come from the checked failure, not from the exception catch.
         Functions\expect('error_log')->never();
 
-        $provider = new OpenWeatherProvider('test-key');
-        $result = $provider->fetch('Breda,NL');
-
-        $this->assertNull($result);
+        $this->assertNull((new OpenWeatherProvider('test-key'))->fetch('Breda,NL'));
     }
 
     public function test_fetch_returns_weather_data_on_success(): void
