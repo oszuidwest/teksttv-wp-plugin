@@ -212,14 +212,12 @@ class MigrationsTest extends TestCase
 
     /**
      * @param array<string, mixed> $legacy_options
-     * @param list<string> $scanned_loops
      * @param list<string> $expected_writes
      */
     #[DataProvider('failedWrites')]
     public function test_run_keeps_legacy_data_when_a_write_fails(
         array $legacy_options,
         string $failing_option,
-        array $scanned_loops,
         array $expected_writes
     ): void {
         $stored = [
@@ -242,8 +240,9 @@ class MigrationsTest extends TestCase
             }
         );
         Functions\expect('delete_option')->never();
+        $scanned_loops = array_filter(array_keys($legacy_options), static fn(string $key) => str_starts_with($key, 'teksttv_loop_'));
         if ($scanned_loops !== []) {
-            $this->stubLoopOptionScan($scanned_loops);
+            $this->stubLoopOptionScan(array_values($scanned_loops));
         }
 
         Migrations::run();
@@ -254,27 +253,20 @@ class MigrationsTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array<string, mixed>, string, list<string>, list<string>}>
+     * @return array<string, array{array<string, mixed>, string, list<string>}>
      */
     public static function failedWrites(): array
     {
         return [
-            'canonical commercial blocks write fails' => [
-                [],
-                'teksttv_commercial_blocks',
-                [],
-                ['teksttv_commercial_blocks'],
-            ],
+            'canonical commercial blocks write fails' => [[], 'teksttv_commercial_blocks', ['teksttv_commercial_blocks']],
             'campaigns write fails' => [
                 ['teksttv_campaigns' => [['id' => 'camp_1', 'group' => 'grp_sponsors']]],
                 'teksttv_campaigns',
-                [],
                 ['teksttv_commercial_blocks', 'teksttv_campaigns'],
             ],
             'loop write fails' => [
                 ['teksttv_loop_tv1' => [['type' => 'campaign', 'groups' => ['grp_sponsors']]]],
                 'teksttv_loop_tv1',
-                ['teksttv_loop_tv1'],
                 ['teksttv_commercial_blocks', 'teksttv_loop_tv1'],
             ],
         ];

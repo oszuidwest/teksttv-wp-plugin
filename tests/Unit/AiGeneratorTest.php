@@ -399,11 +399,7 @@ class AiGeneratorTest extends TestCase
 
     public function test_generate_single_field_returns_length_warning_without_retrying(): void
     {
-        $response = implode(' ', array_fill(0, 50, 'woord'));
-        $builder = self::mockAiBuilder($response);
-
-        // The builder mock allows one generate_text() call.
-        Functions\expect('wp_ai_client_prompt')->once()->andReturn($builder);
+        Functions\expect('wp_ai_client_prompt')->once()->andReturn(self::mockAiBuilder(self::words(50)));
         Functions\expect('is_wp_error')->andReturn(false);
         Functions\expect('wpautop')->andReturnUsing(fn($t) => '<p>' . $t . '</p>');
 
