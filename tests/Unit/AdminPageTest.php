@@ -83,6 +83,18 @@ class AdminPageTest extends TestCase
      */
     private function renderPromptsPage(array $saved, array $all_taxonomies): string
     {
+        $this->stubPromptsPage($saved);
+        $prompts = Helpers::get_ai_prompts();
+        $ai_models = ['openai' => ['label' => 'OpenAI', 'models' => ['gpt-4.1-mini' => 'GPT-4.1 mini']]];
+
+        ob_start();
+        include dirname(__DIR__, 2) . '/src/views/prompts-page.php';
+        return (string) ob_get_clean();
+    }
+
+    /** @param array<string, string> $saved */
+    private function stubPromptsPage(array $saved): void
+    {
         Functions\stubEscapeFunctions();
         Functions\when('get_option')->alias(fn ($key, $default = false) => $key === 'teksttv_ai_prompts' ? $saved : $default);
         Functions\when('current_user_can')->justReturn(true);
@@ -93,12 +105,6 @@ class AdminPageTest extends TestCase
         Functions\when('selected')->alias(static function (mixed $selected, mixed $current = true): void {
             echo $selected === $current ? ' selected' : '';
         });
-        $prompts = Helpers::get_ai_prompts();
-        $ai_models = ['openai' => ['label' => 'OpenAI', 'models' => ['gpt-4.1-mini' => 'GPT-4.1 mini']]];
-
-        ob_start();
-        include dirname(__DIR__, 2) . '/src/views/prompts-page.php';
-        return (string) ob_get_clean();
     }
 
     #[DataProvider('savedAiChoices')]
@@ -133,6 +139,21 @@ class AdminPageTest extends TestCase
         } else {
             $this->assertStringNotContainsString('(niet beschikbaar)', $html);
         }
+    }
+
+    public function test_prompts_page_shows_a_stored_zero_photo_limit(): void
+    {
+        // The runtime config resolves 0 to the general limit; the form must not save that back.
+        $this->stubPromptsPage(['word_limit' => '100', 'word_limit_photo' => '0']);
+        Functions\when('wp_supports_ai')->justReturn(false);
+        Functions\when('get_object_taxonomies')->justReturn([]);
+        Functions\when('admin_url')->returnArg();
+
+        ob_start();
+        AdminPage::render_prompts_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('name="teksttv_ai_prompts[word_limit_photo]" value="0"', $html);
     }
 
     public function test_sanitize_ai_prompts_preserves_omitted_technical_fields(): void

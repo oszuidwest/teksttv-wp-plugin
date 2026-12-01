@@ -339,6 +339,9 @@ class AdminPage
     public static function render_prompts_page(): void
     {
         $prompts = Helpers::get_ai_prompts();
+        // Show the normalized stored photo limit so a saved 0 stays 0 on the next save.
+        $saved = get_option('teksttv_ai_prompts', []);
+        $prompts['word_limit_photo'] = Helpers::normalize_ai_prompt_settings(is_array($saved) ? $saved : [])['word_limit_photo'];
         $all_taxonomies = Helpers::get_post_taxonomies();
         $ai_models = Helpers::get_ai_models();
 
