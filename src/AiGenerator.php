@@ -24,10 +24,7 @@ class AiGenerator
         }
 
         try {
-            $builder = self::configure_prompt_builder('Capability check', $config['system'], $config);
-
-            // Core 7.0 and 7.1 return the builder itself when the check throws.
-            return $builder->is_supported_for_text_generation() === true;
+            return self::configure_prompt_builder('Capability check', $config['system'], $config)->is_supported_for_text_generation();
         } catch (\Throwable) {
             return false;
         }

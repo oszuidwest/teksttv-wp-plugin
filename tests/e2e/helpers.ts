@@ -5,7 +5,7 @@ function isTinyMceUnloadViolation(message: ConsoleMessage): boolean {
     return (
         message.type() === 'error' &&
         message.text() === 'Permissions policy violation: unload is not allowed in this document.' &&
-        /\/wp-includes\/js\/tinymce\/(?:wp-tinymce|tinymce\.min)\.js\?/.test(message.location().url)
+        /\/wp-includes\/js\/tinymce\/tinymce\.min\.js\?/.test(message.location().url)
     );
 }
 

@@ -9,6 +9,7 @@
     <exclude-pattern>*/vendor/*</exclude-pattern>
     <exclude-pattern>*/node_modules/*</exclude-pattern>
 
+    <config name="minimum_wp_version" value="7.2"/>
     <ini name="error_reporting" value="E_ALL &amp; ~E_DEPRECATED"/>
 
     <rule ref="Generic.Files.EndFileNewline"/>
