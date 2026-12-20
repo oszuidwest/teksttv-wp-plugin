@@ -48,7 +48,7 @@ save(array $raw): ?array
 build(array $data, string $channel): array
 ```
 
-`$prefix` is `teksttv_blocks` for a loop block and `teksttv_ticker` for a ticker type. Use it in every field name. The registry adds the `type` key to saved data, so the `save` callback should not add it. Return `null` from `save` to discard an empty or invalid row.
+`$prefix` is `teksttv_blocks` for a loop block and `teksttv_ticker` for a ticker type. Use it with `$index` in every field name. To match the built-in layout, wrap the fields in `AdminPage::render_block_section_start()` and `AdminPage::render_block_section_end()`, and put each field in a `teksttv-field` inside a `teksttv-field-grid`; add `teksttv-field--full` for a full-width field. Write a field's label and control attributes with `Helpers::field_for()` and `Helpers::field_attrs()`. They echo matching `for`, `id` and `name` attributes, which TekstTV renumbers when rows are added or reordered. The registry adds the `type` key to saved data, so the `save` callback should not add it. Return `null` from `save` to discard an empty or invalid row.
 
 To show a live value in the collapsed row summary, add `data-summary` to a field rendered by the callback. Its optional value is a format string containing `%s`, for example `data-summary="%sx"`. Use `data-summary-label` to replace a non-empty value with a fixed label, and `data-summary-empty` to supply a fallback for empty values.
 
@@ -80,18 +80,22 @@ add_action('init', static function (): void {
         'color' => '#2271b1',
         'context' => 'ticker',
         'render' => static function (int|string $index, array $data, string $prefix): void {
-            $name = sprintf('%s[%s][message]', $prefix, $index);
+            \TekstTV\AdminPage::render_block_section_start('Inhoud', 'Welke tekst loopt door de ticker?', 'content');
             ?>
-            <label>
-                <?php echo esc_html('Bericht'); ?>
-                <input
-                    type="text"
-                    class="large-text"
-                    name="<?php echo esc_attr($name); ?>"
-                    value="<?php echo esc_attr((string) ($data['message'] ?? '')); ?>"
-                />
-            </label>
+            <div class="teksttv-field-grid">
+                <div class="teksttv-field teksttv-field--full">
+                    <label <?php \TekstTV\Helpers::field_for($prefix, $index, 'message'); ?>><?php echo esc_html('Bericht'); ?></label>
+                    <input
+                        type="text"
+                        <?php \TekstTV\Helpers::field_attrs($prefix, $index, 'message'); ?>
+                        class="large-text"
+                        value="<?php echo esc_attr((string) ($data['message'] ?? '')); ?>"
+                        data-summary
+                    />
+                </div>
+            </div>
             <?php
+            \TekstTV\AdminPage::render_block_section_end();
         },
         'save' => static function (array $raw): ?array {
             $message = sanitize_text_field($raw['message'] ?? '');
@@ -239,6 +243,7 @@ Treat the registry as the current extension API and test add-ons against the Tek
 
 - Activate TekstTV and the add-on without PHP notices or fatal errors.
 - Confirm the type appears in the expected selector.
+- Add two rows, reorder them, and confirm the fields line up with the built-in types and each value stays with its row after saving.
 - Save and reload the channel configuration.
 - Check scheduling boundaries when the type uses scheduling.
 - Validate the `/wp-json/teksttv/v1/slides?channel=<slug>` response against the frontend contract.
