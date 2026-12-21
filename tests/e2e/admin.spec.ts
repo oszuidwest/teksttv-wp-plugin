@@ -429,6 +429,7 @@ test.describe('administrator admin screens', () => {
             // Without the category the featured image is next, here none; with it the category image is back.
             await editPost(page, { categories: [] });
             await expect.poll(() => previewImage(page)).toBeNull();
+            await expect(card).toHaveAttribute('src', '');
             await editPost(page, { categories: [category] });
             await expect(card).toHaveAttribute('src', url);
         });
