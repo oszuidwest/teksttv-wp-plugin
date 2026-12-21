@@ -202,7 +202,7 @@ final class MessagesListTable
             'post_status' => 'publish',
             'fields' => 'ids',
             'posts_per_page' => 1,
-            'meta_query' => self::meta_query($state),
+            'meta_query' => self::meta_query($state), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- message dates are post meta.
         ]);
 
         return (int) $query->found_posts;

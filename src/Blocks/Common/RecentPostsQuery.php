@@ -28,7 +28,7 @@ final class RecentPostsQuery
 
         $exclude = BuildContext::get_seen_post_ids();
         if (!empty($exclude)) {
-            $args['post__not_in'] = $exclude;
+            $args['post__not_in'] = $exclude; // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- only the posts already in this loop.
         }
 
         $max_age = self::max_age_days();
@@ -40,7 +40,7 @@ final class RecentPostsQuery
 
         $tax_query = Helpers::build_tax_query($taxonomy_filters);
         if (!empty($tax_query)) {
-            $args['tax_query'] = $tax_query;
+            $args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- the block's own term filter.
         }
 
         return array_merge($args, $extra);

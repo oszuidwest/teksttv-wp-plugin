@@ -105,6 +105,7 @@ class OpenWeatherProvider implements WeatherProvider
             'appid' => $this->api_key,
             'units' => 'metric',
             'lang' => 'nl',
+            // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- OpenWeather API parameter, not a query argument.
             'exclude' => 'minutely,hourly,alerts',
         ], 'https://api.openweathermap.org/data/3.0/onecall');
 

@@ -43,8 +43,9 @@ final class PostSlides
             'post_status' => 'publish',
             'posts_per_page' => $batch_size,
             'no_found_rows' => true,
-            'meta_query' => $meta_query,
+            'meta_query' => $meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the opt-in flag is post meta.
             // Keep post__not_in fixed so pagination does not grow SQL/cache keys.
+            // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- only the posts already in this loop.
             'post__not_in' => BuildContext::get_seen_post_ids(),
             'orderby' => ['date' => 'DESC', 'ID' => 'DESC'],
             // Sticky posts would jump the date order and skip these filters, at the cost of an extra query.
