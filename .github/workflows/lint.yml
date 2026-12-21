@@ -34,6 +34,7 @@ jobs:
     uses: oszuidwest/.github-templates/.github/workflows/wp-ci.yml@v3
     with:
       phpstan-memory-limit: 1G
+      plugin-check-exclude-directories: tests
 
   test:
     name: PHPUnit ${{ matrix.php }}
