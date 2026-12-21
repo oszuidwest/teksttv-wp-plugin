@@ -15,10 +15,6 @@ class SlidesBuilder
     {
         BuildContext::reset();
         $items = Helpers::get_ticker_config($channel_slug);
-        if (empty($items)) {
-            return [];
-        }
-
         $messages = [];
         foreach ($items as $item) {
             if (!Helpers::is_block_scheduled($item)) {
@@ -42,10 +38,6 @@ class SlidesBuilder
     {
         BuildContext::reset();
         $blocks = Helpers::get_loop_config($channel_slug);
-        if (empty($blocks)) {
-            return [];
-        }
-
         $slides = [];
 
         foreach ($blocks as $block) {
