@@ -3,7 +3,7 @@
 namespace TekstTV;
 
 /**
- * The Cyclus page: what the loop holds now and the measured days, with a CSV download.
+ * The Statistieken page: what the loop holds now and the measured days, with a CSV download.
  */
 final class CyclePage
 {
@@ -26,7 +26,7 @@ final class CyclePage
 
     public static function register_menu(): void
     {
-        add_submenu_page('teksttv', 'Cyclus', 'Cyclus', 'manage_teksttv', 'teksttv-cycle', [self::class, 'render_page']);
+        add_submenu_page('teksttv', 'Statistieken', 'Statistieken', 'manage_teksttv', 'teksttv-cycle', [self::class, 'render_page']);
     }
 
     public static function render_page(): void
@@ -52,7 +52,7 @@ final class CyclePage
         $channel = self::selected_channel();
         nocache_headers();
         header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="teksttv-cyclus-' . $channel . '.csv"');
+        header('Content-Disposition: attachment; filename="teksttv-statistieken-' . $channel . '.csv"');
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streams the download, no file on disk
         $out = fopen('php://output', 'w');

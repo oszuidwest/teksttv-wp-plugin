@@ -1,6 +1,6 @@
 import { expect, test } from './test';
 
-test('samples the served loop and offers the day as CSV on the Cyclus page', async ({ request, runWordPressPHP }) => {
+test('samples the served loop and offers the day as CSV on the Statistieken page', async ({ request, runWordPressPHP }) => {
     const sample = JSON.parse(
         await runWordPressPHP(`
             delete_option('teksttv_cycle_tv1');
@@ -25,7 +25,7 @@ test('samples the served loop and offers the day as CSV on the Cyclus page', asy
     const pageResponse = await request.get('/wp-admin/admin.php?page=teksttv-cycle');
     expect(pageResponse.status()).toBe(200);
     const html = await pageResponse.text();
-    expect(html).toContain('<h1>Cyclus</h1>');
+    expect(html).toContain('<h1>Statistieken</h1>');
     expect(html).toMatch(/Slides<\/dt>\s*<dd[^>]*>\d+<\/dd>/);
 
     const csvHref = html.match(/href="([^"]*action=teksttv_cycle_csv[^"]*)"/)?.[1];

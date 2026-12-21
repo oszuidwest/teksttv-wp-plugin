@@ -1,6 +1,6 @@
 <?php
 /**
- * Cyclus page template.
+ * Statistieken page template.
  *
  * @var list<array{slug: string, label: string}> $channels
  * @var string $channel
@@ -17,13 +17,13 @@ defined('ABSPATH') || exit;
 $stat_cards = [
     'Artikelen' => (string) $now['posts'],
     'Slides' => (string) $now['slides'],
-    'Duur cyclus' => CyclePage::format_duration($now['loop_ms'] / 1000),
+    'Loopduur' => CyclePage::format_duration($now['loop_ms'] / 1000),
     'Reclame' => $now['loop_ms'] > 0 ? CyclePage::format_number($now['ad_ms'] / $now['loop_ms'] * 100) . '%' : '—',
 ];
 
 ?>
 <div class="wrap teksttv-admin">
-    <h1><?php echo esc_html('Cyclus'); ?></h1>
+    <h1><?php echo esc_html('Statistieken'); ?></h1>
     <div class="teksttv-tab-content teksttv-admin-column teksttv-admin-column--wide">
         <?php if (count($channels) > 1) : ?>
         <form method="get" class="teksttv-audit-month-filter">
@@ -94,7 +94,7 @@ $stat_cards = [
                     <tr>
                         <th><?php echo esc_html('Datum'); ?></th>
                         <th><?php echo esc_html('Metingen'); ?></th>
-                        <th><?php echo esc_html('Duur cyclus'); ?></th>
+                        <th><?php echo esc_html('Loopduur'); ?></th>
                         <th><?php echo esc_html('Artikelen'); ?></th>
                         <th><?php echo esc_html('Reclame'); ?></th>
                     </tr>
