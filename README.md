@@ -69,6 +69,7 @@ If you need a different distribution, use a capability plugin.
 - Settings → Connectors (WordPress core): the OpenWeather API key for weather slides.
 - Commercials (`Reclame`): commercial blocks and their campaigns used in the loop.
 - Tekst TV-berichten, when **Losse berichten** is enabled in the settings: text slides that are not tied to a website post. A message airs while it is published and within its schedule, on the channels ticked in the message (none ticked means all channels). The maximum post age does not apply, and messages are not part of the RSS export. Place them in a loop with the Tekst TV-berichten block.
+- Statistieken: per channel, what the loop holds right now (articles, slides, loop duration and advertising share) and a daily average of about one sample per hour (WP-Cron), taken while the loop had slides (a day with an empty loop shows zero samples), kept for two years and downloadable as CSV. Advertising counts the commercial slides and the commercial block's transition slide. Articles are counted per post or message.
 - Content & AI / AI Audit, when AI generation is enabled: prompts and audit log. Content & AI opens only when a configured provider supports TekstTV's text-generation requirements. The audit shows stored data and needs no provider.
 
 If no channels are stored, `tv1` is assumed.

@@ -18,6 +18,8 @@ class Plugin
         AdminPage::init();
         AuditPage::init();
         CommercialsPage::init();
+        CyclePage::init();
+        CycleStats::init();
         PostMeta::init();
         Messages::init();
         MessagesListTable::init();
