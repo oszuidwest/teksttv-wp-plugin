@@ -22,6 +22,8 @@ final class RecentPostsQuery
             'posts_per_page' => $count,
             'post_status' => 'publish',
             'no_found_rows' => true,
+            // Sticky posts would jump the date order and skip the count and age limits.
+            'ignore_sticky_posts' => true,
         ];
 
         $exclude = BuildContext::get_seen_post_ids();
