@@ -287,10 +287,9 @@ class AuditPage
                     'column' => 'post_modified',
                 ],
             ],
+            // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one meta_key IN join; admin-only, one month at a time.
             'meta_query' => [
-                'relation' => 'OR',
-                ['key' => '_teksttv_ai_title', 'compare' => 'EXISTS'],
-                ['key' => '_teksttv_ai_body', 'compare' => 'EXISTS'],
+                ['key' => ['_teksttv_ai_title', '_teksttv_ai_body'], 'compare_key' => 'IN', 'compare' => 'EXISTS'],
             ],
         ];
     }
