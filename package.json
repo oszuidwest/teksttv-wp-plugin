@@ -34,11 +34,11 @@
         "qs": "^6.16.1"
     },
     "devDependencies": {
-        "@biomejs/biome": "2.6.10",
-        "@playwright/test": "^1.65.2",
-        "@wp-playground/cli": "3.1.67",
+        "@biomejs/biome": "2.6.11",
+        "@playwright/test": "^1.66.1",
+        "@wp-playground/cli": "3.1.71",
         "@types/bun": "1.4.5",
         "@types/sortablejs": "^1.15.9",
-        "typescript": "7.0.2"
+        "typescript": "7.1.2"
     }
 }
