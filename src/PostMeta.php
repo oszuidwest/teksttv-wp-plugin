@@ -129,7 +129,6 @@ class PostMeta
             // Playout drops a default image whose filtered URL is empty, so the preview does too.
             'fallbackImage' => !empty($fallback_image['url']) ? $fallback_image : '',
             'customImage' => $custom_image ?: '',
-            'generateUrl' => rest_url('teksttv/v1/generate'),
             'aiSupported' => $ai_supported,
             'postId' => $post_id ?: 0,
             'fallbackTitle' => $fallback_title,

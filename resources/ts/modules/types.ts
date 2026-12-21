@@ -26,7 +26,6 @@ export interface TeksttvPostConfig {
     defaultEndDays: number;
     fallbackImage: ImageData | '';
     customImage: ImageData | '';
-    generateUrl: string;
     aiSupported: boolean;
     postId: number;
     fallbackTitle: string;
@@ -88,12 +87,7 @@ export interface WPMediaOptions {
 
 interface WPGlobal {
     media(options: WPMediaOptions): WPMediaFrame;
-    apiFetch<T>(options: {
-        url?: string;
-        path?: string;
-        method?: 'GET' | 'POST';
-        data?: Record<string, unknown>;
-    }): Promise<T>;
+    apiFetch<T>(options: { path: string; method?: 'GET' | 'POST'; data?: Record<string, unknown> }): Promise<T>;
     data?: {
         select(store: 'core/editor'): {
             getEditedPostAttribute(attribute: string): unknown;

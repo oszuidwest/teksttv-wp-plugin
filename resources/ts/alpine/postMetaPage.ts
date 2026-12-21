@@ -85,13 +85,9 @@ export function createPostMetaPage() {
 
     const openExtraImages = createExtraImagesOpener(updatePreview);
 
-    const openSidebarCustom = createSidebarCustomPicker(
-        config,
-        (d) => {
-            customImageData = d;
-        },
-        updatePreview,
-    );
+    const openSidebarCustom = createSidebarCustomPicker((d) => {
+        customImageData = d;
+    }, updatePreview);
 
     function activateSidebarCard(state: string): void {
         applySidebarCardState(state, updatePreview);
@@ -155,7 +151,7 @@ export function createPostMetaPage() {
             watchPostTitle(updatePreview);
             if (config) followDefaultImage(config, updatePreview);
 
-            if (activeInput && config?.aiSupported && config.generateUrl) {
+            if (activeInput && config?.aiSupported) {
                 activeInput.addEventListener('change', () => {
                     if (!activeInput.checked || isNewPost() || teksttvHasExistingGeneratedContent()) return;
 
@@ -265,7 +261,7 @@ export function createPostMetaPage() {
 
         onGenerateClick(e: MouseEvent): void {
             const btn = e.currentTarget;
-            if (!(btn instanceof HTMLButtonElement) || !config?.generateUrl) return;
+            if (!(btn instanceof HTMLButtonElement) || !config) return;
             const field = btn.dataset.field;
             if (btn.disabled || !(field === 'title' || field === 'body' || field === 'both')) return;
 

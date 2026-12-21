@@ -192,20 +192,20 @@ final class ArticleContent
     /**
      * The sidebar image without an override: primary category, categories, featured image.
      * An empty filtered URL stops the fallback; callers must check `url`.
-     * The editor's unsaved `featured`, `categories` and `primary` IDs in `$edits` replace the saved ones.
+     * The editor's unsaved IDs replace the saved ones when given.
      *
-     * @param array<string, mixed> $edits
+     * @param list<int>|null $categories
      * @return array<string, string>|null
      */
-    public static function default_sidebar_image_data(int $post_id, array $edits = []): ?array
+    public static function default_sidebar_image_data(int $post_id, ?int $featured = null, ?array $categories = null, ?int $primary = null): ?array
     {
-        foreach (self::category_ids($post_id, $edits) as $term_id) {
+        foreach (self::category_ids($post_id, $categories, $primary) as $term_id) {
             $data = self::image_data(get_term_meta($term_id, CategoryMeta::META_KEY, true), 'text_sidebar');
             if ($data) {
                 return $data;
             }
         }
-        return self::image_data($edits['featured'] ?? self::thumbnail_id($post_id), 'text_sidebar');
+        return self::image_data($featured ?? self::thumbnail_id($post_id), 'text_sidebar');
     }
 
     /** Null suppresses the sidebar image, 0 uses the fallback chain, otherwise an attachment ID. */
@@ -216,24 +216,29 @@ final class ArticleContent
     }
 
     /**
-     * @param array<string, mixed> $edits
+     * @param list<int>|null $categories
      * @return \Generator<int, int> Primary category first; lazy, so a primary image skips get_the_terms().
      */
-    private static function category_ids(int $post_id, array $edits = []): \Generator
+    private static function category_ids(int $post_id, ?array $categories = null, ?int $primary = null): \Generator
     {
         // Queries only prime the terms of their own post type, so types without categories would cost a term query per post.
         $post_type = get_post_type($post_id);
         if ($post_type === false || !is_object_in_taxonomy($post_type, 'category')) {
             return;
         }
-        $primary = apply_filters('teksttv_primary_category', $edits['primary'] ?? get_post_meta($post_id, '_yoast_wpseo_primary_category', true), $post_id);
+        $primary = apply_filters('teksttv_primary_category', $primary ?? get_post_meta($post_id, '_yoast_wpseo_primary_category', true), $post_id);
         if (is_numeric($primary) && $primary) {
             yield (int) $primary;
         }
-        // Reuse the object-term cache primed by the caller's WP_Query. Unsaved IDs get the same name order; an empty include would match every category.
-        $ids = $edits['categories'] ?? null;
-        $categories = $ids === null ? get_the_terms($post_id, 'category') : ($ids ? get_terms(['taxonomy' => 'category', 'include' => $ids, 'hide_empty' => false]) : []);
-        foreach (is_array($categories) ? $categories : [] as $category) {
+        $terms = match ($categories) {
+            // Reuse the object-term cache primed by the caller's WP_Query.
+            null => get_the_terms($post_id, 'category'),
+            // An empty include would match every category.
+            [] => [],
+            // Unsaved IDs get the same name order.
+            default => get_terms(['taxonomy' => 'category', 'include' => $categories, 'hide_empty' => false]),
+        };
+        foreach (is_array($terms) ? $terms : [] as $category) {
             yield (int) $category->term_id;
         }
     }

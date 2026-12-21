@@ -139,12 +139,13 @@ class RestApi
     /** The default sidebar image for the editor's unsaved featured image, categories and primary category. */
     public static function get_default_image(WP_REST_Request $request): WP_REST_Response
     {
-        $edits = $request->get_params();
-        // Without media access only the saved featured image counts, as image-data reveals no attachments then.
-        if (!current_user_can('upload_files')) {
-            unset($edits['featured']);
-        }
-        $data = ArticleContent::default_sidebar_image_data($request->get_param('post_id'), $edits);
+        $data = ArticleContent::default_sidebar_image_data(
+            $request->get_param('post_id'),
+            // Without media access only the saved featured image counts, as image-data reveals no attachments then.
+            current_user_can('upload_files') ? $request->get_param('featured') : null,
+            $request->get_param('categories'),
+            $request->get_param('primary'),
+        );
         // Playout drops a default image whose filtered URL is empty, so the preview does too.
         return new WP_REST_Response(empty($data['url']) ? null : $data);
     }

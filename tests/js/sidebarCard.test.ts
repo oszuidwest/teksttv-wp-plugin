@@ -54,7 +54,7 @@ test('sends the edited state once per change and keeps the latest of A, B, A', a
     ]);
     lookups[2]({ url: 'https://example.test/new.jpg' } as ImageData);
     lookups[0]({ url: 'https://example.test/old.jpg' } as ImageData);
-    lookups[1]({ url: 'https://example.test/8.jpg' } as ImageData);
+    lookups[1]({ url: 'https://example.test/b.jpg' } as ImageData);
     await Bun.sleep(0);
 
     expect(config.fallbackImage).toMatchObject({ url: 'https://example.test/new.jpg' });

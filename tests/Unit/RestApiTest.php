@@ -105,8 +105,7 @@ class RestApiTest extends TestCase
         Functions\when('wp_get_attachment_image_url')->alias(fn($id) => 'https://example.com/' . $id . '.jpg');
         Functions\when('wp_get_attachment_caption')->justReturn('');
         Functions\when('apply_filters')->alias(fn($hook, $value) => $hook === 'teksttv_image_url' && !$keep_url ? '' : $value);
-        $request = self::requestMock(['post_id' => 42]);
-        $request->shouldReceive('get_params')->andReturn(['post_id' => 42, 'featured' => 5, 'categories' => []]);
+        $request = self::requestMock(['post_id' => 42, 'featured' => 5, 'categories' => []]);
 
         $this->assertSame($expected, RestApi::get_default_image($request)->get_data());
     }
