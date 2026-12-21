@@ -13,9 +13,7 @@ delete_option('teksttv_commercial_blocks');
 update_option('posts_per_rss', 10);
 update_option('timezone_string', '');
 update_option('teksttv_max_post_age', 30);
-if (file_exists(WPMU_PLUGIN_DIR . '/rss-clock.php')) {
-    unlink(WPMU_PLUGIN_DIR . '/rss-clock.php');
-}
+wp_delete_file(WPMU_PLUGIN_DIR . '/rss-clock.php');
 delete_option('teksttv_test_clock');
 delete_option('teksttv_openweather_api_key');
 
