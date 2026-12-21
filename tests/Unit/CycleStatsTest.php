@@ -5,6 +5,7 @@ namespace TekstTV\Tests\Unit;
 use Brain\Monkey\Functions;
 use TekstTV\Blocks\BuildContext;
 use TekstTV\CycleStats;
+use TekstTV\SlidesBuilder;
 
 class CycleStatsTest extends TestCase
 {
@@ -15,16 +16,17 @@ class CycleStatsTest extends TestCase
         BuildContext::mark_post_seen(12);
 
         $this->assertSame(
-            ['loop_ms' => 37000, 'ad_ms' => 12000, 'posts' => 2, 'slides' => 4],
+            ['loop_ms' => 40000, 'ad_share' => 0.3, 'posts' => 2],
             CycleStats::measure([
                 ['type' => 'text', 'duration' => 10000],
                 ['type' => 'commercial_transition', 'duration' => 5000],
                 ['type' => 'commercial', 'duration' => 7000],
-                ['type' => 'weather', 'duration' => 15000],
+                ['type' => 'weather', 'duration' => 18000],
             ])
         );
-        // An empty loop config skips the context reset, so stale posts must not count.
-        $this->assertSame(['loop_ms' => 0, 'ad_ms' => 0, 'posts' => 0, 'slides' => 0], CycleStats::measure([]));
+        // An empty loop config still clears the posts of the previous build.
+        Functions\when('get_option')->justReturn([]);
+        $this->assertSame(['loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0], CycleStats::measure(SlidesBuilder::build('tv1')));
     }
 
     public function test_record_adds_to_today_and_drops_days_past_retention(): void
@@ -48,8 +50,8 @@ class CycleStatsTest extends TestCase
             return true;
         });
 
-        CycleStats::record('tv1', ['loop_ms' => 200000, 'ad_ms' => 60000, 'posts' => 6, 'slides' => 9]);
-        CycleStats::record('tv1', ['loop_ms' => 0, 'ad_ms' => 0, 'posts' => 0, 'slides' => 0]);
+        CycleStats::record('tv1', ['loop_ms' => 200000, 'ad_share' => 0.3, 'posts' => 6]);
+        CycleStats::record('tv1', ['loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0]);
 
         $this->assertSame([$kept, $today], array_keys($stored));
         $this->assertSame(['samples' => 2, 'loop_ms' => 500000, 'ad_share' => 0.4, 'posts' => 16], $stored[$today]);

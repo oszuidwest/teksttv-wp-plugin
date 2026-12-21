@@ -4,7 +4,8 @@
  *
  * @var list<array{slug: string, label: string}> $channels
  * @var string $channel
- * @var array{loop_ms: int, ad_ms: int, posts: int, slides: int} $now
+ * @var list<array<string, mixed>> $slides
+ * @var array{loop_ms: int, ad_share: float, posts: int} $now
  * @var list<array{type: string, label: string, title: string, ms: int, ad: bool}> $rows
  * @var list<array{date: string, samples: int, loop_seconds: int|null, posts: float|null, ad_percent: float|null}> $days
  * @var string $csv_url
@@ -16,9 +17,9 @@ defined('ABSPATH') || exit;
 
 $stat_cards = [
     'Artikelen' => (string) $now['posts'],
-    'Slides' => (string) $now['slides'],
+    'Slides' => (string) count($slides),
     'Loopduur' => CyclePage::format_duration($now['loop_ms'] / 1000),
-    'Reclame' => $now['loop_ms'] > 0 ? CyclePage::format_number($now['ad_ms'] / $now['loop_ms'] * 100) . '%' : '—',
+    'Reclame' => $now['loop_ms'] > 0 ? CyclePage::format_number($now['ad_share'] * 100) . '%' : '—',
 ];
 
 ?>

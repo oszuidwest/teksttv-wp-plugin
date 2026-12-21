@@ -29,15 +29,15 @@ class CyclePageTest extends TestCase
         );
     }
 
-    public function test_day_rows_average_per_sample_newest_first(): void
+    public function test_day_rows_average_per_sample(): void
     {
         $this->assertSame(
             [
+                ['date' => '2026-12-20', 'samples' => 4, 'loop_seconds' => 330, 'posts' => 12.5, 'ad_percent' => 12.5],
                 ['date' => '2026-12-21', 'samples' => 0, 'loop_seconds' => null, 'posts' => null, 'ad_percent' => null],
-                ['date' => '2026-12-20', 'samples' => 4, 'loop_seconds' => 330, 'posts' => 12.5, 'ad_percent' => 8.5],
             ],
             CyclePage::day_rows([
-                '2026-12-20' => ['samples' => 4, 'loop_ms' => 1320000, 'ad_share' => 0.34, 'posts' => 50],
+                '2026-12-20' => ['samples' => 4, 'loop_ms' => 1320000, 'ad_share' => 0.5, 'posts' => 50],
                 '2026-12-21' => ['samples' => 0, 'loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0],
             ])
         );

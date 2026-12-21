@@ -49,7 +49,7 @@ final class CycleStats
      * Call right after SlidesBuilder::build(): the post count comes from its build context.
      *
      * @param list<array<string, mixed>> $slides
-     * @return array{loop_ms: int, ad_ms: int, posts: int, slides: int}
+     * @return array{loop_ms: int, ad_share: float, posts: int}
      */
     public static function measure(array $slides): array
     {
@@ -65,17 +65,15 @@ final class CycleStats
 
         return [
             'loop_ms' => $loop_ms,
-            'ad_ms' => $ad_ms,
-            // An empty loop config returns before the build resets the context.
-            'posts' => $slides === [] ? 0 : count(BuildContext::get_seen_post_ids()),
-            'slides' => count($slides),
+            'ad_share' => $loop_ms > 0 ? $ad_ms / $loop_ms : 0.0,
+            'posts' => count(BuildContext::get_seen_post_ids()),
         ];
     }
 
     /**
      * Add one sample to today's row. An empty loop adds a row without a sample, so the day shows as measured.
      *
-     * @param array{loop_ms: int, ad_ms: int, posts: int, slides: int} $sample
+     * @param array{loop_ms: int, ad_share: float, posts: int} $sample
      */
     public static function record(string $channel, array $sample): void
     {
@@ -88,7 +86,7 @@ final class CycleStats
             $day['samples']++;
             $day['loop_ms'] += $sample['loop_ms'];
             // Sum shares, not milliseconds: every sample stands for the same stretch of airtime.
-            $day['ad_share'] += $sample['ad_ms'] / $sample['loop_ms'];
+            $day['ad_share'] += $sample['ad_share'];
             $day['posts'] += $sample['posts'];
         }
         $days[$today] = $day;

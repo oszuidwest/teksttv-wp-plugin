@@ -13,12 +13,11 @@ class SlidesBuilder
      */
     public static function build_ticker(string $channel_slug): array
     {
+        BuildContext::reset();
         $items = Helpers::get_ticker_config($channel_slug);
         if (empty($items)) {
             return [];
         }
-
-        BuildContext::reset();
 
         $messages = [];
         foreach ($items as $item) {
@@ -41,12 +40,11 @@ class SlidesBuilder
      */
     public static function build(string $channel_slug): array
     {
+        BuildContext::reset();
         $blocks = Helpers::get_loop_config($channel_slug);
         if (empty($blocks)) {
             return [];
         }
-
-        BuildContext::reset();
 
         $slides = [];
 

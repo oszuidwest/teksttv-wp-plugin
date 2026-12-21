@@ -36,7 +36,7 @@ final class CyclePage
         $slides = SlidesBuilder::build($channel);
         $now = CycleStats::measure($slides);
         $rows = self::slide_rows($slides);
-        $days = self::day_rows(CycleStats::history($channel));
+        $days = array_reverse(self::day_rows(CycleStats::history($channel)));
         $csv_url = wp_nonce_url(admin_url('admin-post.php?action=' . self::CSV_ACTION . '&channel=' . $channel), self::CSV_ACTION);
 
         include TEKSTTV_PLUGIN_DIR . 'src/views/cycle-page.php';
@@ -56,13 +56,10 @@ final class CyclePage
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- streams the download, no file on disk
         $out = fopen('php://output', 'w');
-        if ($out === false) {
-            exit;
-        }
         // Semicolons and decimal commas open as columns and numbers in Dutch spreadsheet apps.
         fputcsv($out, ['datum', 'metingen', 'gemiddelde_duur_seconden', 'gemiddeld_aantal_artikelen', 'reclame_procent'], ';', '"', '');
         $decimal = static fn(?float $value): string => $value === null ? '' : number_format($value, 1, ',', '');
-        foreach (array_reverse(self::day_rows(CycleStats::history($channel))) as $day) {
+        foreach (self::day_rows(CycleStats::history($channel)) as $day) {
             fputcsv($out, [$day['date'], $day['samples'], $day['loop_seconds'] ?? '', $decimal($day['posts']), $decimal($day['ad_percent'])], ';', '"', '');
         }
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- closes the output stream
@@ -113,15 +110,13 @@ final class CyclePage
     }
 
     /**
-     * Daily averages, newest first. Averages are null on a day without a non-empty sample.
+     * Daily averages, oldest first. Averages are null on a day without a non-empty sample.
      *
      * @param array<string, array{samples: int, loop_ms: int, ad_share: float, posts: int}> $history
      * @return list<array{date: string, samples: int, loop_seconds: int|null, posts: float|null, ad_percent: float|null}>
      */
     public static function day_rows(array $history): array
     {
-        krsort($history);
-
         $rows = [];
         foreach ($history as $date => $day) {
             $samples = $day['samples'];
@@ -129,8 +124,8 @@ final class CyclePage
                 'date' => $date,
                 'samples' => $samples,
                 'loop_seconds' => $samples > 0 ? (int) round($day['loop_ms'] / $samples / 1000) : null,
-                'posts' => $samples > 0 ? round($day['posts'] / $samples, 1) : null,
-                'ad_percent' => $samples > 0 ? round($day['ad_share'] / $samples * 100, 1) : null,
+                'posts' => $samples > 0 ? $day['posts'] / $samples : null,
+                'ad_percent' => $samples > 0 ? $day['ad_share'] / $samples * 100 : null,
             ];
         }
 
