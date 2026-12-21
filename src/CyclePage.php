@@ -88,7 +88,7 @@ final class CyclePage
         foreach ($slides as $slide) {
             $type = (string) ($slide['type'] ?? '');
             $url = (string) ($slide['url'] ?? '');
-            $title = (string) ($slide['title'] ?? (basename((string) wp_parse_url($url, PHP_URL_PATH)) ?: $url));
+            $title = (string) (($slide['title'] ?? '') ?: ($slide['location'] ?? '') ?: (basename((string) wp_parse_url($url, PHP_URL_PATH)) ?: $url));
             $ms = (int) ($slide['duration'] ?? 0);
 
             $last = array_key_last($rows);

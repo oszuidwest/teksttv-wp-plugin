@@ -17,6 +17,7 @@ class CyclePageTest extends TestCase
                 ['type' => 'text', 'label' => 'Tekst', 'title' => 'Kop A', 'ms' => 10000, 'ad' => false],
                 ['type' => 'text', 'label' => 'Tekst', 'title' => 'Kop B', 'ms' => 10000, 'ad' => false],
                 ['type' => 'commercial', 'label' => 'Reclame', 'title' => 'spot.png', 'ms' => 7000, 'ad' => true],
+                ['type' => 'weather', 'label' => 'Weer', 'title' => 'Roosendaal', 'ms' => 15000, 'ad' => false],
             ],
             CyclePage::slide_rows([
                 ['type' => 'text', 'duration' => 10000, 'title' => 'Kop A'],
@@ -25,6 +26,7 @@ class CyclePageTest extends TestCase
                 ['type' => 'text', 'duration' => 10000, 'title' => 'Kop A'],
                 ['type' => 'text', 'duration' => 10000, 'title' => 'Kop B'],
                 ['type' => 'commercial', 'duration' => 7000, 'url' => 'https://example.test/spot.png'],
+                ['type' => 'weather', 'duration' => 15000, 'title' => '', 'location' => 'Roosendaal'],
             ])
         );
     }

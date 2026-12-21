@@ -38,7 +38,6 @@ class CycleStatsTest extends TestCase
         $stored = [
             $expired => ['samples' => 1, 'loop_ms' => 1, 'ad_share' => 0.0, 'posts' => 1],
             $kept => ['samples' => 1, 'loop_ms' => 1, 'ad_share' => 0.0, 'posts' => 1],
-            $today => ['samples' => 1, 'loop_ms' => 300000, 'ad_share' => 0.1, 'posts' => 10],
         ];
         Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-10-26 23:30', new \DateTimeZone('Europe/Amsterdam')));
         Functions\when('get_option')->alias(static function (string $name) use (&$stored): array {
@@ -50,6 +49,9 @@ class CycleStatsTest extends TestCase
             return true;
         });
 
+        CycleStats::record('tv1', ['loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0]);
+        $this->assertSame(['samples' => 0, 'loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0], $stored[$today]);
+        CycleStats::record('tv1', ['loop_ms' => 300000, 'ad_share' => 0.1, 'posts' => 10]);
         CycleStats::record('tv1', ['loop_ms' => 200000, 'ad_share' => 0.3, 'posts' => 6]);
         CycleStats::record('tv1', ['loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0]);
 
