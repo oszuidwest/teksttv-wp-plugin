@@ -39,19 +39,27 @@ export function isNewPost(): boolean {
     return wp.data?.select('core/editor')?.isEditedPostNew() === true;
 }
 
-function getStoreFeaturedImageId(): number | null {
-    const id = wp.data?.select('core/editor')?.getEditedPostAttribute('featured_media');
-    return typeof id === 'number' ? id : null;
+/** The unsaved state that picks the default sidebar image, as query arguments; null until the store has loaded the post. */
+function getDefaultImageQuery(): string | null {
+    const editor = wp.data?.select('core/editor');
+    const featured = editor?.getEditedPostAttribute('featured_media');
+    if (!editor || typeof featured !== 'number') return null;
+    const categories = String(editor.getEditedPostAttribute('categories') ?? '');
+    const query = new URLSearchParams({ featured: String(featured), categories });
+    // Yoast reports -1 without a primary category, and nothing until its Categories panel has loaded: the saved one then counts.
+    const primary = wp.data?.select('yoast-seo/editor')?.getPrimaryTaxonomyId('category');
+    if (typeof primary === 'number') query.set('primary', String(Math.max(0, primary)));
+    return query.toString();
 }
 
-/** Call `onChange` with the attachment ID (0 when removed) when the Gutenberg featured image changes. */
-export function watchFeaturedImage(onChange: (id: number) => void): void {
+/** Call `onChange` with those query arguments when the Gutenberg featured image, categories or Yoast primary category change. */
+export function watchDefaultImageState(onChange: (query: string) => void): void {
     if (!wp.data?.subscribe) return;
-    let previous = getStoreFeaturedImageId();
+    let previous = getDefaultImageQuery();
     wp.data.subscribe(() => {
-        const current = getStoreFeaturedImageId();
+        const current = getDefaultImageQuery();
         if (current === null || current === previous) return;
-        // Until the store has loaded the post it reports no ID; the first ID it then reports is the saved one, which the page config already holds.
+        // Until the store has loaded the post it reports nothing; the first state it then reports is the saved one, which the page config already holds.
         const loaded = previous !== null;
         previous = current;
         if (loaded) onChange(current);

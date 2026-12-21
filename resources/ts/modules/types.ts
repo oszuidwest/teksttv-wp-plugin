@@ -23,11 +23,8 @@ export type Slide = TextSlide | ImageSlide;
 /** PHP-provided runtime config. */
 export interface TeksttvPostConfig {
     previewUrl: string;
-    imageDataUrl: string;
     defaultEndDays: number;
     fallbackImage: ImageData | '';
-    /** True when a category supplies the default, even one whose URL is filtered away. */
-    fallbackIsCategoryImage: boolean;
     customImage: ImageData | '';
     generateUrl: string;
     aiSupported: boolean;
@@ -91,12 +88,18 @@ export interface WPMediaOptions {
 
 interface WPGlobal {
     media(options: WPMediaOptions): WPMediaFrame;
-    apiFetch<T>(options: { url: string; method?: 'GET' | 'POST'; data?: Record<string, unknown> }): Promise<T>;
+    apiFetch<T>(options: {
+        url?: string;
+        path?: string;
+        method?: 'GET' | 'POST';
+        data?: Record<string, unknown>;
+    }): Promise<T>;
     data?: {
         select(store: 'core/editor'): {
             getEditedPostAttribute(attribute: string): unknown;
             isEditedPostNew(): boolean;
         } | null;
+        select(store: 'yoast-seo/editor'): { getPrimaryTaxonomyId(taxonomy: string): unknown } | undefined;
         subscribe(listener: () => void): () => void;
     };
 }

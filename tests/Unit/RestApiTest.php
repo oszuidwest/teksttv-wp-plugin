@@ -86,6 +86,50 @@ class RestApiTest extends TestCase
         $this->assertErrorStatus(404, $response);
     }
 
+    /** @return iterable<string, array{bool, bool, ?array<string, string>}> */
+    public static function defaultImageCases(): iterable
+    {
+        yield 'unsaved featured image' => [true, true, ['url' => 'https://example.com/5.jpg']];
+        yield 'empty filtered URL' => [true, false, null];
+        yield 'saved featured image without media access' => [false, true, ['url' => 'https://example.com/3.jpg']];
+    }
+
+    /** @param ?array<string, string> $expected */
+    #[DataProvider('defaultImageCases')]
+    public function test_default_image_resolves_the_unsaved_featured_image(bool $upload_files, bool $keep_url, ?array $expected): void
+    {
+        Functions\when('current_user_can')->justReturn($upload_files);
+        Functions\when('get_post_type')->justReturn(false);
+        Functions\when('get_post_meta')->justReturn('');
+        Functions\when('get_post_thumbnail_id')->justReturn(3);
+        Functions\when('wp_get_attachment_image_url')->alias(fn($id) => 'https://example.com/' . $id . '.jpg');
+        Functions\when('wp_get_attachment_caption')->justReturn('');
+        Functions\when('apply_filters')->alias(fn($hook, $value) => $hook === 'teksttv_image_url' && !$keep_url ? '' : $value);
+        $request = self::requestMock(['post_id' => 42]);
+        $request->shouldReceive('get_params')->andReturn(['post_id' => 42, 'featured' => 5, 'categories' => []]);
+
+        $this->assertSame($expected, RestApi::get_default_image($request)->get_data());
+    }
+
+    /** @return iterable<string, array{list<string>, bool}> */
+    public static function defaultImageGrants(): iterable
+    {
+        yield 'editor of the post' => [['edit_post', 'edit_teksttv'], true];
+        yield 'no access to the post' => [['edit_teksttv'], false];
+        yield 'no TekstTV capability for its type' => [['edit_post', 'edit_teksttv_messages'], false];
+    }
+
+    /** @param list<string> $caps */
+    #[DataProvider('defaultImageGrants')]
+    public function test_default_image_needs_the_post_and_its_tekst_tv_capability(array $caps, bool $expected): void
+    {
+        self::stubOptions(['teksttv_features' => ['messages']]);
+        Functions\when('get_post_type')->justReturn('post');
+        Functions\when('current_user_can')->alias(static fn(string $cap, ...$args): bool => in_array($cap, $caps, true) && ($cap !== 'edit_post' || $args === [42]));
+
+        $this->assertSame($expected, RestApi::can_read_default_image(self::requestMock(['post_id' => 42])));
+    }
+
     public function test_generate_content_returns_403_when_ai_generate_disabled(): void
     {
         Functions\when('get_option')->justReturn(['custom_title', 'scheduling']);

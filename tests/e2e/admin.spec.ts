@@ -12,13 +12,13 @@ async function previewImage(page: Page): Promise<string | null> {
     return data ? (JSON.parse(Buffer.from(data, 'base64').toString('utf8')).image?.url ?? null) : null;
 }
 
-function setFeaturedImage(page: Page, id: number): Promise<void> {
-    return page.evaluate((value) => {
+function editPost(page: Page, edits: Record<string, unknown>): Promise<void> {
+    return page.evaluate((values) => {
         const browser = window as unknown as {
-            wp: { data: { dispatch(store: string): { editPost(values: Record<string, number>): void } } };
+            wp: { data: { dispatch(store: string): { editPost(values: Record<string, unknown>): void } } };
         };
-        browser.wp.data.dispatch('core/editor').editPost({ featured_media: value });
-    }, id);
+        browser.wp.data.dispatch('core/editor').editPost(values);
+    }, edits);
 }
 
 test.describe('administrator admin screens', () => {
@@ -407,24 +407,25 @@ test.describe('administrator admin screens', () => {
             await page.locator('#teksttv-images-list .teksttv-image-item').getAttribute('data-id'),
         );
 
-        await setFeaturedImage(page, attachmentId);
+        await editPost(page, { featured_media: attachmentId });
         await expect.poll(() => previewImage(page)).toMatch(/\.(jpe?g|png)$/);
         await expect(page.locator('#teksttv-sidebar-default-img')).toBeVisible();
 
-        await setFeaturedImage(page, 0);
+        await editPost(page, { featured_media: 0 });
         await expect.poll(() => previewImage(page)).toBeNull();
     });
 
     test.describe('category image', () => {
         test.afterEach(reseedFixtures);
 
-        test('preview default shows the category image that playout uses', async ({ page, runWordPressPHP }) => {
-            const [imageId, url] = JSON.parse(
+        test('preview default follows the category image that playout uses', async ({ page, runWordPressPHP }) => {
+            const [category, url] = JSON.parse(
                 await runWordPressPHP(`
                     $post = get_page_by_path('teksttv-smoke-post', OBJECT, 'post');
                     $image = get_post_meta($post->ID, '_teksttv_images', true)[0];
-                    update_term_meta(wp_get_post_categories($post->ID)[0], \\TekstTV\\CategoryMeta::META_KEY, $image);
-                    echo wp_json_encode([$image, \\TekstTV\\ArticleContent::get_sidebar_image_data($post->ID)['url']]);
+                    $category = wp_get_post_categories($post->ID)[0];
+                    update_term_meta($category, \\TekstTV\\CategoryMeta::META_KEY, $image);
+                    echo wp_json_encode([$category, \\TekstTV\\ArticleContent::get_sidebar_image_data($post->ID)['url']]);
                 `),
             );
             expect(url).toMatch(/\.(jpe?g|png)$/);
@@ -433,9 +434,10 @@ test.describe('administrator admin screens', () => {
             await expect.poll(() => previewImage(page)).toBe(url);
             await expect(card).toHaveAttribute('src', url);
 
-            // Set, then remove, a featured image: the watcher only fires on a change, and the category image must survive.
-            await setFeaturedImage(page, imageId);
-            await setFeaturedImage(page, 0);
+            // Without the category the featured image is next, here none; with it the category image is back.
+            await editPost(page, { categories: [] });
+            await expect.poll(() => previewImage(page)).toBeNull();
+            await editPost(page, { categories: [category] });
             await expect(card).toHaveAttribute('src', url);
         });
     });
@@ -450,6 +452,8 @@ test.describe('administrator admin screens', () => {
             const regionTermId = Number(
                 await runWordPressPHP(`
                     update_option('teksttv_ai_prompts', ['region_taxonomy' => 'category']);
+                    $image = get_post_meta(get_page_by_path('teksttv-smoke-post', OBJECT, 'post')->ID, '_teksttv_images', true)[0];
+                    update_term_meta(get_option('default_category'), \\TekstTV\\CategoryMeta::META_KEY, $image);
                     echo (term_exists('E2E Regio', 'category') ?: wp_insert_term('E2E Regio', 'category'))['term_id'];
                 `),
             );
@@ -465,26 +469,20 @@ test.describe('administrator admin screens', () => {
                 }),
             );
 
-            await page.evaluate(async (categoryId) => {
+            await editPost(page, { title: 'Nieuw E2E concept', content: '<p>Opgeslagen E2E artikeltekst</p>' });
+            await page.evaluate(() => {
                 const browser = window as unknown as {
-                    wp: {
-                        data: {
-                            dispatch(store: string): {
-                                editPost(values: Record<string, unknown>): void;
-                                savePost(): Promise<void>;
-                            };
-                        };
-                    };
+                    wp: { data: { dispatch(store: string): { savePost(): Promise<void> } } };
                 };
-                const editor = browser.wp.data.dispatch('core/editor');
-                editor.editPost({ title: 'Nieuw E2E concept', content: '<p>Opgeslagen E2E artikeltekst</p>' });
-                await editor.savePost();
-                editor.editPost({
-                    title: 'Onopgeslagen E2E titel',
-                    content: '<p>Onopgeslagen E2E artikeltekst</p>',
-                    categories: [categoryId],
-                });
-            }, regionTermId);
+                return browser.wp.data.dispatch('core/editor').savePost();
+            });
+            // The first save assigns the default category, whose image is now the default.
+            await expect(page.locator('#teksttv-sidebar-default-img')).toHaveAttribute('src', /\.png$/);
+            await editPost(page, {
+                title: 'Onopgeslagen E2E titel',
+                content: '<p>Onopgeslagen E2E artikeltekst</p>',
+                categories: [regionTermId],
+            });
 
             // Switching TekstTV on after the save offers to generate.
             const offer = page.waitForEvent('dialog');

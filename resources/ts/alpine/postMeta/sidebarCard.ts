@@ -1,5 +1,5 @@
 import type { ImageData, TeksttvPostConfig } from '../../modules/types';
-import { watchFeaturedImage } from './editorContent';
+import { watchDefaultImageState } from './editorContent';
 
 export function applySidebarCardState(state: string, refreshPreview: () => void): void {
     for (const c of document.querySelectorAll('.teksttv-image-card')) {
@@ -21,38 +21,31 @@ export function applySidebarCardState(state: string, refreshPreview: () => void)
 }
 
 /** Resolve an attachment to TV sidebar image data; rejects when it has no usable URL. */
-export async function fetchSidebarImageData(config: TeksttvPostConfig, id: string): Promise<ImageData> {
+export async function fetchSidebarImageData(id: string): Promise<ImageData> {
     const data = await wp.apiFetch<ImageData>({
-        url: `${config.imageDataUrl}?${new URLSearchParams({ id, slot: 'text_sidebar' })}`,
+        path: `teksttv/v1/image-data?${new URLSearchParams({ id, slot: 'text_sidebar' })}`,
     });
     if (!data.url) throw new Error('image-data request failed');
     return data;
 }
 
-/**
- * Keep the default sidebar image in step with the featured image set in the block editor,
- * unless a category image supplies the default: playout then ignores the featured image.
- */
-export function followFeaturedImage(config: TeksttvPostConfig, refreshPreview: () => void): void {
-    if (config.fallbackIsCategoryImage) return;
+/** Keep the default sidebar image in step with the featured image, categories and primary category set in the block editor; playout's own order picks it. */
+export function followDefaultImage(config: TeksttvPostConfig, refreshPreview: () => void): void {
     let latestRequest = 0;
-    watchFeaturedImage(async (id) => {
+    watchDefaultImageState(async (query) => {
         const request = ++latestRequest;
         let data: ImageData | null = null;
-        if (id) {
-            try {
-                data = await fetchSidebarImageData(config, String(id));
-            } catch (error) {
-                // A replaced lookup changes nothing, so it does not warn.
-                if (request === latestRequest) {
-                    console.warn(
-                        `TekstTV: uitgelichte afbeelding ${id} kon niet worden opgehaald; de standaardafbeelding wordt leeggemaakt.`,
-                        error,
-                    );
-                }
+        try {
+            data = await wp.apiFetch<ImageData | null>({
+                path: `teksttv/v1/default-image?post_id=${config.postId}&${query}`,
+            });
+        } catch (error) {
+            // A replaced lookup changes nothing, so it does not warn.
+            if (request === latestRequest) {
+                console.warn('TekstTV: de standaardafbeelding kon niet worden opgehaald en wordt leeggemaakt.', error);
             }
         }
-        // Drop this result if a newer change came in, even one back to the same image (A, B, A).
+        // Drop this result if a newer change came in, even one back to the same state (A, B, A).
         if (request !== latestRequest) return;
         config.fallbackImage = data ?? '';
         const img = document.querySelector<HTMLImageElement>('#teksttv-sidebar-default-img');

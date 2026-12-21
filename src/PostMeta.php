@@ -125,12 +125,9 @@ class PostMeta
 
         $config = [
             'previewUrl' => $preview_url,
-            'imageDataUrl' => rest_url('teksttv/v1/image-data'),
             'defaultEndDays' => self::default_end_days(),
             // Playout drops a default image whose filtered URL is empty, so the preview does too.
             'fallbackImage' => !empty($fallback_image['url']) ? $fallback_image : '',
-            // A category image wins over the featured image, as in playout.
-            'fallbackIsCategoryImage' => $post_id && ArticleContent::category_image_data($post_id),
             'customImage' => $custom_image ?: '',
             'generateUrl' => rest_url('teksttv/v1/generate'),
             'aiSupported' => $ai_supported,

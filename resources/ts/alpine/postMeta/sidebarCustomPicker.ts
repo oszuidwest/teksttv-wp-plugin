@@ -30,12 +30,12 @@ export function createSidebarCustomPicker(
             }
             placeholder?.classList.add('is-hidden');
 
-            if (config?.imageDataUrl) {
+            if (config) {
                 // A changed ID marks this response as stale.
                 const selectionIsCurrent = (): boolean =>
                     document.querySelector<HTMLInputElement>('#teksttv-sidebar-image-id')?.value === selectedId;
 
-                void fetchSidebarImageData(config, selectedId)
+                void fetchSidebarImageData(selectedId)
                     .then((data) => {
                         if (!selectionIsCurrent()) return;
                         setCustomImageData(data);
