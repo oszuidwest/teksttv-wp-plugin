@@ -90,6 +90,8 @@ final class CycleStats
             $day['posts'] += $sample['posts'];
         }
         $days[$today] = $day;
+        // A timezone or clock change can bring back an earlier date.
+        ksort($days);
 
         // Calendar days in the site's timezone, so the cutoff does not shift with the hour or DST.
         $cutoff = $now->modify('-' . self::RETENTION_DAYS . ' days')->format('Y-m-d');
