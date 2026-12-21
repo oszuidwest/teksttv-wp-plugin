@@ -24,8 +24,6 @@ $teksttv_audit_fixtures = [
         'meta' => [
             '_teksttv_ai_title' => 'Ongewijzigde kop',
             '_teksttv_title' => 'Ongewijzigde kop',
-            '_teksttv_ai_body' => '<p>Ongewijzigde tekst</p>',
-            '_teksttv_content' => '<p>Ongewijzigde tekst</p>',
         ],
     ],
     [
