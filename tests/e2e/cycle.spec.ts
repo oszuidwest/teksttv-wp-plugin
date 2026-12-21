@@ -1,6 +1,9 @@
 import { expect, test } from './test';
 
-test('samples the served loop and offers the day as CSV on the Statistieken page', async ({ request, runWordPressPHP }) => {
+test('samples the served loop and offers the day as CSV on the Statistieken page', async ({
+    request,
+    runWordPressPHP,
+}) => {
     const sample = JSON.parse(
         await runWordPressPHP(`
             delete_option('teksttv_cycle_tv1');
