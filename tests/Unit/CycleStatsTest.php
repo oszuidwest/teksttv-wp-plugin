@@ -1,0 +1,56 @@
+<?php
+
+namespace TekstTV\Tests\Unit;
+
+use Brain\Monkey\Functions;
+use TekstTV\Blocks\BuildContext;
+use TekstTV\CycleStats;
+
+class CycleStatsTest extends TestCase
+{
+    public function test_measure_counts_advertising_and_posts_from_the_build(): void
+    {
+        BuildContext::reset();
+        BuildContext::mark_post_seen(11);
+        BuildContext::mark_post_seen(12);
+
+        $this->assertSame(
+            ['loop_ms' => 37000, 'ad_ms' => 12000, 'posts' => 2, 'slides' => 4],
+            CycleStats::measure([
+                ['type' => 'text', 'duration' => 10000],
+                ['type' => 'commercial_transition', 'duration' => 5000],
+                ['type' => 'commercial', 'duration' => 7000],
+                ['type' => 'weather', 'duration' => 15000],
+            ])
+        );
+        // An empty loop config skips the context reset, so stale posts must not count.
+        $this->assertSame(['loop_ms' => 0, 'ad_ms' => 0, 'posts' => 0, 'slides' => 0], CycleStats::measure([]));
+    }
+
+    public function test_record_adds_to_today_and_drops_days_past_retention(): void
+    {
+        $today = gmdate('Y-m-d');
+        $kept = gmdate('Y-m-d', time() - 729 * \DAY_IN_SECONDS);
+        $expired = gmdate('Y-m-d', time() - 730 * \DAY_IN_SECONDS);
+        $stored = [
+            $expired => ['samples' => 1, 'loop_ms' => 1, 'ad_share' => 0.0, 'posts' => 1],
+            $kept => ['samples' => 1, 'loop_ms' => 1, 'ad_share' => 0.0, 'posts' => 1],
+            $today => ['samples' => 1, 'loop_ms' => 300000, 'ad_share' => 0.1, 'posts' => 10],
+        ];
+        Functions\when('wp_date')->alias(static fn(string $format, ?int $timestamp = null): string => gmdate($format, $timestamp ?? time()));
+        Functions\when('get_option')->alias(static function (string $name) use (&$stored): array {
+            return $name === 'teksttv_cycle_tv1' ? $stored : [];
+        });
+        Functions\when('update_option')->alias(static function (string $name, array $value, bool $autoload) use (&$stored): bool {
+            self::assertSame(['teksttv_cycle_tv1', false], [$name, $autoload]);
+            $stored = $value;
+            return true;
+        });
+
+        CycleStats::record('tv1', ['loop_ms' => 200000, 'ad_ms' => 60000, 'posts' => 6, 'slides' => 9]);
+        CycleStats::record('tv1', ['loop_ms' => 0, 'ad_ms' => 0, 'posts' => 0, 'slides' => 0]);
+
+        $this->assertSame([$kept, $today], array_keys($stored));
+        $this->assertSame(['samples' => 2, 'loop_ms' => 500000, 'ad_share' => 0.4, 'posts' => 16], $stored[$today]);
+    }
+}

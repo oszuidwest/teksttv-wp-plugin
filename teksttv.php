@@ -57,4 +57,5 @@ register_deactivation_hook(__FILE__, function () {
     }
 
     TekstTV\Messages::revoke_capabilities();
+    wp_clear_scheduled_hook(TekstTV\CycleStats::CRON_HOOK);
 });
