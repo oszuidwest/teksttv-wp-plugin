@@ -8,7 +8,7 @@ use WP_REST_Request;
 
 class RestApi
 {
-    private const NAMESPACE = 'teksttv/v1';
+    private const REST_NAMESPACE = 'teksttv/v1';
 
     public static function init(): void
     {
@@ -26,7 +26,7 @@ class RestApi
 
     public static function register_routes(): void
     {
-        register_rest_route(self::NAMESPACE, '/image-data', [
+        register_rest_route(self::REST_NAMESPACE, '/image-data', [
             'methods' => 'GET',
             'callback' => [self::class, 'get_image_data'],
             'permission_callback' => [self::class, 'can_read_image_data'],
@@ -44,7 +44,7 @@ class RestApi
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/generate', [
+        register_rest_route(self::REST_NAMESPACE, '/generate', [
             'methods' => 'POST',
             'callback' => [self::class, 'generate_content'],
             'permission_callback' => function () {
@@ -84,7 +84,7 @@ class RestApi
             ],
         ]);
 
-        register_rest_route(self::NAMESPACE, '/slides', [
+        register_rest_route(self::REST_NAMESPACE, '/slides', [
             'methods' => 'GET',
             'callback' => [self::class, 'get_slides'],
             'permission_callback' => '__return_true',
