@@ -80,7 +80,8 @@ final class CycleStats
     public static function record(string $channel, array $sample): void
     {
         $days = self::history($channel);
-        $today = wp_date('Y-m-d');
+        $now = current_datetime();
+        $today = $now->format('Y-m-d');
         $day = $days[$today] ?? ['samples' => 0, 'loop_ms' => 0, 'ad_share' => 0.0, 'posts' => 0];
 
         if ($sample['loop_ms'] > 0) {
@@ -92,7 +93,8 @@ final class CycleStats
         }
         $days[$today] = $day;
 
-        $cutoff = wp_date('Y-m-d', time() - self::RETENTION_DAYS * DAY_IN_SECONDS);
+        // Calendar days in the site's timezone, so the cutoff does not shift with the hour or DST.
+        $cutoff = $now->modify('-' . self::RETENTION_DAYS . ' days')->format('Y-m-d');
         $days = array_filter($days, static fn(string $date): bool => $date > $cutoff, ARRAY_FILTER_USE_KEY);
 
         update_option(self::OPTION_PREFIX . $channel, $days, false);

@@ -29,15 +29,16 @@ class CycleStatsTest extends TestCase
 
     public function test_record_adds_to_today_and_drops_days_past_retention(): void
     {
-        $today = gmdate('Y-m-d');
-        $kept = gmdate('Y-m-d', time() - 729 * \DAY_IN_SECONDS);
-        $expired = gmdate('Y-m-d', time() - 730 * \DAY_IN_SECONDS);
+        // Late evening right after the DST change: fixed seconds would land a day off here.
+        $today = '2026-10-26';
+        $kept = '2024-10-27';
+        $expired = '2024-10-26';
         $stored = [
             $expired => ['samples' => 1, 'loop_ms' => 1, 'ad_share' => 0.0, 'posts' => 1],
             $kept => ['samples' => 1, 'loop_ms' => 1, 'ad_share' => 0.0, 'posts' => 1],
             $today => ['samples' => 1, 'loop_ms' => 300000, 'ad_share' => 0.1, 'posts' => 10],
         ];
-        Functions\when('wp_date')->alias(static fn(string $format, ?int $timestamp = null): string => gmdate($format, $timestamp ?? time()));
+        Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-10-26 23:30', new \DateTimeZone('Europe/Amsterdam')));
         Functions\when('get_option')->alias(static function (string $name) use (&$stored): array {
             return $name === 'teksttv_cycle_tv1' ? $stored : [];
         });
