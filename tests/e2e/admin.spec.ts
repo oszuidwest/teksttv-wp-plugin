@@ -370,20 +370,12 @@ test.describe('administrator admin screens', () => {
             return data ? (JSON.parse(Buffer.from(data, 'base64').toString('utf8')).title ?? null) : null;
         };
 
-        const setStoreTitle = (title: string) =>
-            page.evaluate((value) => {
-                const browser = window as unknown as {
-                    wp: { data: { dispatch(store: string): { editPost(values: Record<string, string>): void } } };
-                };
-                browser.wp.data.dispatch('core/editor').editPost({ title: value });
-            }, title);
-
         await page.locator('#teksttv-title').fill('');
-        await setStoreTitle('Eerste titel');
+        await editPost(page, { title: 'Eerste titel' });
         await expect.poll(previewTitle).toBe('Eerste titel');
 
         // No field update is pending now, so only the store subscription can update the preview.
-        await setStoreTitle('Live preview titel');
+        await editPost(page, { title: 'Live preview titel' });
         await expect.poll(previewTitle).toBe('Live preview titel');
 
         await page.locator('#teksttv-title').fill('Eigen kop');

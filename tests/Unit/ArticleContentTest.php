@@ -376,19 +376,4 @@ class ArticleContentTest extends TestCase
         $result = ArticleContent::get_sidebar_image_data(1);
         $this->assertSame($expected === null ? null : 'https://example.com/' . $expected . '.jpg', $result['url'] ?? null);
     }
-
-    public function test_default_sidebar_image_resolves_unsaved_editor_state(): void
-    {
-        $this->meta['_yoast_wpseo_primary_category'] = '10';
-        Functions\when('get_the_terms')->alias(fn() => $this->fail('The saved categories were read.'));
-        // An empty include matches every category in WordPress.
-        Functions\when('get_terms')->alias(fn($args) => array_map(fn($id) => (object) ['term_id' => $id], $args['include'] ?: [10]));
-        Functions\when('get_term_meta')->alias(fn($term_id) => [10 => '88', 20 => '55'][$term_id] ?? '');
-        $image = fn(array $categories, ?int $primary = null) => ArticleContent::default_sidebar_image_data(1, 77, $categories, $primary)['url'] ?? null;
-
-        $this->assertSame('https://example.com/88.jpg', $image([20]), 'Without an unsaved primary category the saved one counts.');
-        $this->assertSame('https://example.com/55.jpg', $image([10, 30], 20));
-        $this->assertSame('https://example.com/55.jpg', $image([30, 20], 0));
-        $this->assertSame('https://example.com/77.jpg', $image([], 0));
-    }
 }

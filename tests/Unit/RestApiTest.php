@@ -86,28 +86,37 @@ class RestApiTest extends TestCase
         $this->assertErrorStatus(404, $response);
     }
 
-    /** @return iterable<string, array{bool, bool, ?array<string, string>}> */
+    /** @return iterable<string, array{list<int>, ?int, bool, ?int}> */
     public static function defaultImageCases(): iterable
     {
-        yield 'unsaved featured image' => [true, true, ['url' => 'https://example.com/5.jpg']];
-        yield 'empty filtered URL' => [true, false, null];
-        yield 'saved featured image without media access' => [false, true, ['url' => 'https://example.com/3.jpg']];
+        yield 'saved primary until the editor reports one' => [[20], null, true, 88];
+        yield 'edited primary before other categories' => [[10, 30], 20, true, 55];
+        yield 'cleared primary, category with an image' => [[30, 20], 0, true, 55];
+        yield 'unsaved featured image' => [[], 0, true, 5];
+        yield 'empty filtered URL' => [[40], 0, true, null];
+        yield 'saved featured image without media access' => [[], 0, false, 3];
     }
 
-    /** @param ?array<string, string> $expected */
+    /** @param list<int> $categories */
     #[DataProvider('defaultImageCases')]
-    public function test_default_image_resolves_the_unsaved_featured_image(bool $upload_files, bool $keep_url, ?array $expected): void
+    public function test_default_image_resolves_the_edited_post(array $categories, ?int $primary, bool $upload_files, ?int $expected): void
     {
         Functions\when('current_user_can')->justReturn($upload_files);
-        Functions\when('get_post_type')->justReturn(false);
-        Functions\when('get_post_meta')->justReturn('');
+        Functions\when('get_post_type')->justReturn('post');
+        Functions\when('is_object_in_taxonomy')->justReturn(true);
+        Functions\when('get_post_meta')->alias(fn($id, $key) => $key === '_yoast_wpseo_primary_category' ? '10' : '');
+        Functions\when('get_the_terms')->alias(fn() => $this->fail('The saved categories were read.'));
+        // An empty include matches every category in WordPress.
+        Functions\when('get_terms')->alias(fn($args) => array_map(fn($id) => (object) ['term_id' => $id], $args['include'] ?: [10]));
+        Functions\when('get_term_meta')->alias(fn($id) => [10 => '88', 20 => '55', 40 => '99'][$id] ?? '');
         Functions\when('get_post_thumbnail_id')->justReturn(3);
         Functions\when('wp_get_attachment_image_url')->alias(fn($id) => 'https://example.com/' . $id . '.jpg');
         Functions\when('wp_get_attachment_caption')->justReturn('');
-        Functions\when('apply_filters')->alias(fn($hook, $value) => $hook === 'teksttv_image_url' && !$keep_url ? '' : $value);
-        $request = self::requestMock(['post_id' => 42, 'featured' => 5, 'categories' => []]);
+        Functions\when('apply_filters')->alias(fn($hook, $value, $id) => $hook === 'teksttv_image_url' && $id === 99 ? '' : $value);
+        $request = self::requestMock(['post_id' => 42, 'featured' => 5, 'categories' => $categories, 'primary' => $primary]);
 
-        $this->assertSame($expected, RestApi::get_default_image($request)->get_data());
+        $data = RestApi::get_default_image($request)->get_data();
+        $this->assertSame($expected === null ? null : ['url' => 'https://example.com/' . $expected . '.jpg'], $data);
     }
 
     /** @return iterable<string, array{list<string>, bool}> */
