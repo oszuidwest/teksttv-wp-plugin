@@ -205,7 +205,9 @@ final class ArticleContent
                 return $data;
             }
         }
-        return self::image_data($featured ?? self::thumbnail_id($post_id), 'text_sidebar');
+        // An unsaved ID gets the hook that get_post_thumbnail_id() applies to the saved one.
+        $featured = $featured === null ? self::thumbnail_id($post_id) : (int) apply_filters('post_thumbnail_id', $featured, get_post($post_id));
+        return self::image_data($featured, 'text_sidebar');
     }
 
     /** Null suppresses the sidebar image, 0 uses the fallback chain, otherwise an attachment ID. */

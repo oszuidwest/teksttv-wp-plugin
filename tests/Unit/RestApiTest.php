@@ -92,7 +92,7 @@ class RestApiTest extends TestCase
         yield 'saved primary until the editor reports one' => [[20], null, true, 88];
         yield 'edited primary before other categories' => [[10, 30], 20, true, 55];
         yield 'cleared primary, category with an image' => [[30, 20], 0, true, 55];
-        yield 'unsaved featured image' => [[], 0, true, 5];
+        yield 'unsaved featured image, through post_thumbnail_id' => [[], 0, true, 15];
         yield 'empty filtered URL' => [[40], 0, true, null];
         yield 'saved featured image without media access' => [[], 0, false, 3];
     }
@@ -112,7 +112,13 @@ class RestApiTest extends TestCase
         Functions\when('get_post_thumbnail_id')->justReturn(3);
         Functions\when('wp_get_attachment_image_url')->alias(fn($id) => 'https://example.com/' . $id . '.jpg');
         Functions\when('wp_get_attachment_caption')->justReturn('');
-        Functions\when('apply_filters')->alias(fn($hook, $value, $id) => $hook === 'teksttv_image_url' && $id === 99 ? '' : $value);
+        $post = self::makePost();
+        Functions\when('get_post')->justReturn($post);
+        Functions\when('apply_filters')->alias(fn($hook, $value, $arg) => match ($hook) {
+            'post_thumbnail_id' => $arg === $post ? $value + 10 : $value,
+            'teksttv_image_url' => $arg === 99 ? '' : $value,
+            default => $value,
+        });
         $request = self::requestMock(['post_id' => 42, 'featured' => 5, 'categories' => $categories, 'primary' => $primary]);
 
         $data = RestApi::get_default_image($request)->get_data();
