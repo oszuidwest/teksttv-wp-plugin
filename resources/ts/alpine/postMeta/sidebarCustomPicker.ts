@@ -1,6 +1,6 @@
 import type { ImageData, WPMediaFrame } from '../../modules/types';
 import { pickSingleImage } from '../../modules/wpMedia';
-import { applySidebarCardState, fetchSidebarImageData } from './sidebarCard';
+import { applySidebarCardState } from './sidebarCard';
 
 /**
  * Pick a sidebar image, falling back to attachment data if REST fails.
@@ -16,7 +16,7 @@ export function createSidebarCustomPicker(
             sidebarFrame.open();
             return;
         }
-        sidebarFrame = pickSingleImage((att) => {
+        sidebarFrame = pickSingleImage(async (att) => {
             const selectedId = String(att.id);
             const url = att.sizes?.medium?.url ?? att.url;
             const idField = document.querySelector<HTMLInputElement>('#teksttv-sidebar-image-id');
@@ -29,27 +29,25 @@ export function createSidebarCustomPicker(
             }
             placeholder?.classList.add('is-hidden');
 
-            // A changed ID marks this response as stale.
-            const selectionIsCurrent = (): boolean =>
-                document.querySelector<HTMLInputElement>('#teksttv-sidebar-image-id')?.value === selectedId;
-
-            void fetchSidebarImageData(selectedId)
-                .then((data) => {
-                    if (!selectionIsCurrent()) return;
-                    setCustomImageData(data);
-                    applySidebarCardState('custom', refreshPreview);
-                })
-                .catch(() => {
-                    if (!selectionIsCurrent()) return;
-                    console.warn(
-                        'TekstTV: metadata voor de sidebar-afbeelding kon niet worden opgehaald; de onbewerkte bijlage-URL wordt gebruikt.',
-                    );
-                    const fullUrl = att.sizes?.large?.url ?? att.url;
-                    const imgData: ImageData = { url: fullUrl };
-                    if (att.caption) imgData.caption = att.caption;
-                    setCustomImageData(imgData);
-                    applySidebarCardState('custom', refreshPreview);
+            let data: ImageData | null;
+            try {
+                data = await wp.apiFetch<ImageData>({
+                    path: `teksttv/v1/image-data?${new URLSearchParams({ id: selectedId, slot: 'text_sidebar' })}`,
                 });
+            } catch {
+                data = null;
+            }
+            // A changed ID marks this response as stale.
+            if (document.querySelector<HTMLInputElement>('#teksttv-sidebar-image-id')?.value !== selectedId) return;
+            if (!data?.url) {
+                console.warn(
+                    'TekstTV: metadata voor de sidebar-afbeelding kon niet worden opgehaald; de onbewerkte bijlage-URL wordt gebruikt.',
+                );
+                data = { url: att.sizes?.large?.url ?? att.url };
+                if (att.caption) data.caption = att.caption;
+            }
+            setCustomImageData(data);
+            applySidebarCardState('custom', refreshPreview);
         });
     };
 }

@@ -20,15 +20,6 @@ export function applySidebarCardState(state: string, refreshPreview: () => void)
     refreshPreview();
 }
 
-/** Resolve an attachment to TV sidebar image data; rejects when it has no usable URL. */
-export async function fetchSidebarImageData(id: string): Promise<ImageData> {
-    const data = await wp.apiFetch<ImageData>({
-        path: `teksttv/v1/image-data?${new URLSearchParams({ id, slot: 'text_sidebar' })}`,
-    });
-    if (!data.url) throw new Error('image-data request failed');
-    return data;
-}
-
 /** Keep the default sidebar image in step with the featured image, categories and primary category set in the block editor; playout's own order picks it. */
 export function followDefaultImage(config: TeksttvPostConfig, refreshPreview: () => void): void {
     let latestRequest = 0;
