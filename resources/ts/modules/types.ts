@@ -86,6 +86,7 @@ export interface WPMediaOptions {
 }
 
 interface WPGlobal {
+    hooks: { addAction(hook: string, namespace: string, callback: () => void): void };
     media(options: WPMediaOptions): WPMediaFrame;
     apiFetch<T>(options: { path: string; method?: 'GET' | 'POST'; data?: Record<string, unknown> }): Promise<T>;
     data?: {

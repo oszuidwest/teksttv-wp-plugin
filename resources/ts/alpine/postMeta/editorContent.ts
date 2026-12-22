@@ -52,10 +52,14 @@ function getDefaultImageQuery(): string | null {
     return query.toString();
 }
 
-/** Call `onChange` with those query arguments when the Gutenberg featured image, categories or Yoast primary category change. */
+/** Refresh the default image when its inputs change or Gutenberg saves the post. */
 export function watchDefaultImageState(onChange: (query: string) => void): void {
     if (!wp.data?.subscribe) return;
     let previous = getDefaultImageQuery();
+    // Without media access the server ignores unsaved IDs, so refetch even if the IDs stay the same.
+    wp.hooks.addAction('editor.savePost', 'teksttv/default-image', () => {
+        if (previous !== null) onChange(previous);
+    });
     wp.data.subscribe(() => {
         const current = getDefaultImageQuery();
         if (current === null || current === previous) return;

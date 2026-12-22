@@ -9,9 +9,15 @@ function setGlobal(name: string, value: unknown): void {
 test('sends the edited state once per change and keeps the latest of A, B, A', async () => {
     let post: Record<string, unknown> = {};
     let notify = () => {};
+    let saved = () => {};
     const urls: string[] = [];
     const lookups: Array<(data: ImageData) => void> = [];
     setGlobal('wp', {
+        hooks: {
+            addAction: (hook: string, _namespace: string, callback: () => void) => {
+                if (hook === 'editor.savePost') saved = callback;
+            },
+        },
         data: {
             select: (store: string) =>
                 ({
@@ -64,4 +70,12 @@ test('sends the edited state once per change and keeps the latest of A, B, A', a
     post = { ...a, primary: -1 };
     notify();
     expect(urls[3]).toEndWith('&primary=0');
+
+    // A save with unchanged IDs must supersede the lookup from before the save.
+    saved();
+    expect(urls[4]).toBe(urls[3]);
+    lookups[4]({ url: 'https://example.test/saved.jpg' } as ImageData);
+    lookups[3]({ url: 'https://example.test/stale.jpg' } as ImageData);
+    await Bun.sleep(0);
+    expect(config.fallbackImage).toMatchObject({ url: 'https://example.test/saved.jpg' });
 });
