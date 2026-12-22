@@ -20,7 +20,7 @@ export function applySidebarCardState(state: string, refreshPreview: () => void)
     refreshPreview();
 }
 
-/** Keep the default sidebar image in step with the featured image, categories and primary category set in the block editor; playout's own order picks it. */
+/** Keep the default sidebar image in step with the featured image, categories and primary category set in the block editor (for users with media access); playout's own order picks it. */
 export function followDefaultImage(config: TeksttvPostConfig, refreshPreview: () => void): void {
     let latestRequest = 0;
     watchDefaultImageState(async (query) => {

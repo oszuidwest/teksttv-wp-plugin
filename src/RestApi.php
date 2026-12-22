@@ -136,7 +136,7 @@ class RestApi
         return new WP_REST_Response($data, 200);
     }
 
-    /** The default sidebar image for the editor's unsaved featured image, categories and primary category. */
+    /** The default sidebar image for the editor's unsaved featured image, categories and primary category; the saved one without media access. */
     public static function get_default_image(WP_REST_Request $request): WP_REST_Response
     {
         $post_id = $request->get_param('post_id');
