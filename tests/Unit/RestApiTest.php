@@ -89,8 +89,10 @@ class RestApiTest extends TestCase
     /** @return iterable<string, array{list<int>, ?int, bool, ?int}> */
     public static function defaultImageCases(): iterable
     {
-        yield 'saved primary until the editor reports one' => [[20], null, true, 88];
-        yield 'edited primary before other categories' => [[10, 30], 20, true, 55];
+        yield 'saved primary until the editor reports one' => [[20, 10], null, true, 88];
+        yield 'saved primary dropped with its category' => [[20], null, true, 55];
+        yield 'Yoast still reports a removed primary' => [[20], 10, true, 55];
+        yield 'edited primary before other categories' => [[10, 20, 30], 20, true, 55];
         yield 'cleared primary, category with an image' => [[30, 20], 0, true, 55];
         yield 'unsaved featured image, through post_thumbnail_id' => [[], 0, true, 15];
         yield 'empty filtered URL' => [[40], 0, true, null];

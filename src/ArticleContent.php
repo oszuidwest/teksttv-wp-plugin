@@ -228,7 +228,12 @@ final class ArticleContent
         if ($post_type === false || !is_object_in_taxonomy($post_type, 'category')) {
             return;
         }
-        $primary = apply_filters('teksttv_primary_category', $primary ?? get_post_meta($post_id, '_yoast_wpseo_primary_category', true), $post_id);
+        $primary ??= get_post_meta($post_id, '_yoast_wpseo_primary_category', true);
+        // An edited category list drops a primary it no longer holds, saved or still reported by Yoast.
+        if ($categories !== null && !in_array((int) $primary, $categories, true)) {
+            $primary = 0;
+        }
+        $primary = apply_filters('teksttv_primary_category', $primary, $post_id);
         if (is_numeric($primary) && $primary) {
             yield (int) $primary;
         }
