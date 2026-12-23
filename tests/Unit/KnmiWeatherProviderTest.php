@@ -13,8 +13,7 @@ class KnmiWeatherProviderTest extends TestCase
         'climate' => ['averageTemperatureRange' => ['min' => 1.1, 'max' => 6.4]],
     ];
 
-    /** @var list<string> */
-    private array $urls = [];
+    private string $last_url = '';
 
     /**
      * @param array<string, int> $highs Maximum temperature per date.
@@ -32,7 +31,7 @@ class KnmiWeatherProviderTest extends TestCase
         Functions\when('wp_remote_retrieve_response_code')->alias(static fn(?array $body): int => $body === null ? 500 : 200);
         Functions\when('wp_remote_retrieve_body')->alias('json_encode');
         Functions\when('wp_remote_get')->alias(function (string $url) use ($forecast, $detail): ?array {
-            $this->urls[] = $url;
+            $this->last_url = $url;
             return match (true) {
                 str_contains($url, 'pdok') => ['response' => ['docs' => [
                     ['woonplaatsnaam' => 'Breda', 'centroide_ll' => 'POINT(4.75557262 51.5803579)'],
@@ -63,7 +62,7 @@ class KnmiWeatherProviderTest extends TestCase
             'wind_beaufort' => 5,
             'wind_deg' => 225,
         ], $result['days'][0]);
-        $this->assertSame('https://api.app.knmi.cloud/weather/detail?location=A409&date=2026-12-24', end($this->urls));
+        $this->assertSame('https://api.app.knmi.cloud/weather/detail?location=A409&date=2026-12-24', $this->last_url);
     }
 
     /**

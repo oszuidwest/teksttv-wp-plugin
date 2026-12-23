@@ -109,10 +109,9 @@ class BlockRegistry
             return call_user_func($type['build'], $data, $channel) ?: [];
         } catch (\Throwable $e) {
             // One broken block must not take the whole channel off the air, or keep its posts from later blocks.
-            BuildContext::reset();
-            array_map(BuildContext::mark_post_seen(...), $seen);
+            BuildContext::reset($seen);
             // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            error_log('TekstTV: Block failed: ' . $e->getMessage());
+            error_log(sprintf('TekstTV: Block "%s" failed: %s', $slug, $e->getMessage()));
             return [];
         }
     }

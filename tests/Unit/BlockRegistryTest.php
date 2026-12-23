@@ -2,8 +2,8 @@
 
 namespace TekstTV\Tests\Unit;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\BlockRegistry;
 use TekstTV\Blocks\BuildContext;
 
@@ -104,7 +104,7 @@ class BlockRegistryTest extends TestCase
             BuildContext::mark_post_seen(12);
             throw new \TypeError('broken');
         }]);
-        Functions\expect('error_log')->once()->andReturn(true);
+        Functions\expect('error_log')->once()->with('TekstTV: Block "broken" failed: broken')->andReturn(true);
 
         $this->assertSame([], BlockRegistry::build('broken', [], 'tv1'));
         $this->assertSame([11], BuildContext::get_seen_post_ids());
