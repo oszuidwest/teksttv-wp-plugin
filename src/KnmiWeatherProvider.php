@@ -128,7 +128,7 @@ class KnmiWeatherProvider implements WeatherProvider
 
     /**
      * Playout icon and a description in everyday Dutch. KNMI has separate types for after sunset and for
-     * early warnings (1364-1371, 1448).
+     * early warnings (1363-1371, 1448).
      *
      * @return array{string, string}
      */
@@ -140,6 +140,7 @@ class KnmiWeatherProvider implements WeatherProvider
             1373 => ['01n', 'Helder'],
             1367 => ['04d', 'Kou'],
             1369 => ['04d', 'Windstoten'],
+            1363 => ['04d', 'Gevaarlijk weer'],
             1374 => ['04d', 'Bewolkt'],
             1375 => ['03d', 'Af en toe zon'],
             1376 => ['03n', 'Opklaringen'],

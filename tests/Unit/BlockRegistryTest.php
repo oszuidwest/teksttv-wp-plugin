@@ -5,6 +5,7 @@ namespace TekstTV\Tests\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Brain\Monkey\Functions;
 use TekstTV\BlockRegistry;
+use TekstTV\Blocks\BuildContext;
 
 class BlockRegistryTest extends TestCase
 {
@@ -97,9 +98,15 @@ class BlockRegistryTest extends TestCase
 
     public function test_build_leaves_out_a_block_that_throws(): void
     {
-        BlockRegistry::register('broken', ['context' => 'loop', 'build' => static fn(): array => throw new \TypeError('broken')]);
+        BuildContext::reset();
+        BuildContext::mark_post_seen(11);
+        BlockRegistry::register('broken', ['context' => 'loop', 'build' => static function (): array {
+            BuildContext::mark_post_seen(12);
+            throw new \TypeError('broken');
+        }]);
         Functions\expect('error_log')->once()->andReturn(true);
 
         $this->assertSame([], BlockRegistry::build('broken', [], 'tv1'));
+        $this->assertSame([11], BuildContext::get_seen_post_ids());
     }
 }
