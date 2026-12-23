@@ -132,6 +132,8 @@ class WeatherLoopBlockTest extends TestCase
         $this->assertSame(8, $day1['temp_min']);
         $this->assertSame(16, $day1['temp_max']);
         $this->assertSame(800, $day1['weather_id']);
+        $this->assertSame('Helder', $day1['description']);
+        $this->assertSame('01d', $day1['icon']);
         $this->assertSame('Z', $day1['wind_direction']);
         $this->assertSame(4, $day1['wind_beaufort']);
 

@@ -25,17 +25,6 @@ final class WeatherLoopBlock
     ];
 
     /** @var array<int, string> */
-    private const DUTCH_WEEKDAYS_SHORT = [
-        1 => 'ma',
-        2 => 'di',
-        3 => 'wo',
-        4 => 'do',
-        5 => 'vr',
-        6 => 'za',
-        7 => 'zo',
-    ];
-
-    /** @var array<int, string> */
     private const DUTCH_MONTHS_SHORT = [
         1 => 'jan',
         2 => 'feb',
@@ -81,7 +70,7 @@ final class WeatherLoopBlock
 
     private static function format_dutch_day_short(\DateTimeInterface $date): string
     {
-        return self::DUTCH_WEEKDAYS_SHORT[(int) $date->format('N')];
+        return strtolower(Helpers::get_day_labels()[(int) $date->format('N')]);
     }
 
     /**
@@ -144,14 +133,10 @@ final class WeatherLoopBlock
             return [];
         }
 
-        /**
-         * Filter the weather provider.
-         *
-         * @var WeatherProvider $provider
-         */
+        /** @var WeatherProvider $provider */
         $provider = apply_filters('teksttv_weather_provider', new KnmiWeatherProvider());
         $weather = $provider->fetch($location);
-        if (!$weather || empty($weather['days'])) {
+        if (empty($weather['days'])) {
             // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             error_log(sprintf('TekstTV: Weather fetch failed for location "%s".', $location));
             return [];

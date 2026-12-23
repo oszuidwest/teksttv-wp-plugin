@@ -15,19 +15,21 @@ class KnmiWeatherProviderTest extends TestCase
 
     private string $last_url = '';
 
-    /**
-     * @param array<string, int> $highs Maximum temperature per date.
-     * @param array<string, mixed>|null $detail
-     */
-    private function mock_api(array $highs, ?array $detail): void
+    /** @var array<string, int> Lifetime per cache key. */
+    private array $cached = [];
+
+    /** @param array<string, mixed>|null $detail */
+    private function mock_api(string $first_day, ?array $detail): void
     {
         $forecast = [];
-        foreach ($highs as $date => $high) {
-            $forecast[] = ['date' => $date . 'T00:00:00Z', 'weatherType' => 1381, 'temperature' => ['min' => 6, 'max' => $high]];
+        foreach (range(0, 6) as $day) {
+            $date = date('Y-m-d', strtotime("$first_day +$day days"));
+            $forecast[] = ['date' => $date . 'T00:00:00Z', 'weatherType' => 1381, 'temperature' => ['min' => 6, 'max' => 10 + $day]];
         }
         Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-12-22 23:30 UTC'));
         Functions\when('sanitize_title')->returnArg();
         Functions\when('get_transient')->justReturn(false);
+        Functions\when('set_transient')->alias(fn(string $key, mixed $value, int $lifetime): int => $this->cached[$key] = $lifetime);
         Functions\when('wp_remote_retrieve_response_code')->alias(static fn(?array $body): int => $body === null ? 500 : 200);
         Functions\when('wp_remote_retrieve_body')->alias('json_encode');
         Functions\when('wp_remote_get')->alias(function (string $url) use ($forecast, $detail): ?array {
@@ -44,47 +46,43 @@ class KnmiWeatherProviderTest extends TestCase
 
     public function test_fetch_returns_forecast_from_today_with_wind_and_climate(): void
     {
-        $this->mock_api(['2026-12-22' => 8, '2026-12-23' => 10, '2026-12-24' => 12], self::DETAIL);
-        Functions\expect('set_transient')->twice();
+        $this->mock_api('2026-12-22', self::DETAIL);
 
-        $result = (new KnmiWeatherProvider())->fetch('Breda, NL');
+        $result = (new KnmiWeatherProvider())->fetch('Breda');
 
+        $this->assertSame(['teksttv_pdok_Breda' => WEEK_IN_SECONDS, 'teksttv_knmi_2026-12-23_Breda' => HOUR_IN_SECONDS], $this->cached);
         $this->assertSame('Breda', $result['city']);
         $this->assertSame(['min' => 1.0, 'max' => 6.0], $result['climate']);
-        $this->assertCount(2, $result['days']);
+        $this->assertCount(5, $result['days']);
         $this->assertEquals([
             'date' => new \DateTime('2026-12-23'),
             'temp_min' => 6,
-            'temp_max' => 10,
+            'temp_max' => 11,
             'weather_id' => 1381,
             'icon' => '09',
             'description' => 'Af en toe een bui',
             'wind_beaufort' => 5,
             'wind_deg' => 225,
         ], $result['days'][0]);
-        $this->assertSame('https://api.app.knmi.cloud/weather/detail?location=A409&date=2026-12-24', $this->last_url);
+        $this->assertSame('https://api.app.knmi.cloud/weather/detail?location=A409&date=2026-12-27', $this->last_url);
     }
 
-    /**
-     * @param array<string, int> $highs
-     * @param array<string, mixed>|null $detail
-     */
+    /** @param array<string, mixed>|null $detail */
     #[DataProvider('unusableForecasts')]
-    public function test_fetch_does_not_cache_an_unusable_forecast(array $highs, ?array $detail): void
+    public function test_fetch_does_not_cache_an_unusable_forecast(string $first_day, ?array $detail): void
     {
-        $this->mock_api($highs, $detail);
-        // Only the place is cached.
-        Functions\expect('set_transient')->once()->with('teksttv_pdok_Breda', \Mockery::any(), \Mockery::any());
+        $this->mock_api($first_day, $detail);
 
         $this->assertNull((new KnmiWeatherProvider())->fetch('Breda'));
+        $this->assertSame(['teksttv_pdok_Breda' => WEEK_IN_SECONDS], $this->cached);
     }
 
-    /** @return array<string, array{array<string, int>, array<string, mixed>|null}> */
+    /** @return array<string, array{string, array<string, mixed>|null}> */
     public static function unusableForecasts(): array
     {
         return [
-            'failed wind request' => [['2026-12-23' => 10], null],
-            'today is missing' => [['2026-12-24' => 10], self::DETAIL],
+            'failed wind request' => ['2026-12-23', null],
+            'today is missing' => ['2026-12-24', self::DETAIL],
         ];
     }
 }
