@@ -2,6 +2,8 @@
 
 namespace TekstTV;
 
+use TekstTV\Blocks\BuildContext;
+
 /**
  * Registry for loop and ticker block types.
  */
@@ -102,6 +104,15 @@ class BlockRegistry
             return [];
         }
 
-        return call_user_func($type['build'], $data, $channel) ?: [];
+        $seen = BuildContext::get_seen_post_ids();
+        try {
+            return call_user_func($type['build'], $data, $channel) ?: [];
+        } catch (\Throwable $e) {
+            // One broken block must not take the whole channel off the air, or keep its posts from later blocks.
+            BuildContext::reset($seen);
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log(sprintf('TekstTV: Block "%s" failed: %s', $slug, $e->getMessage()));
+            return [];
+        }
     }
 }

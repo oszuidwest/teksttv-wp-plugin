@@ -3,14 +3,13 @@
 namespace TekstTV;
 
 /**
- * Provide weather data in the frontend's normalized schema.
+ * Source of the forecast that the weather block turns into a slide.
  */
 interface WeatherProvider
 {
     /**
-     * @param string $location Human-readable location (e.g. "Breda,NL")
-     * @return array<string, mixed>|null Normalized weather data or null on failure.
-     *   Expected shape: ['city' => string, 'days' => [['date' => DateTime, ...]]]
+     * @param string $location Place name as typed in the block (e.g. "Breda").
+     * @return array<string, mixed>|null Weather data in the shape shown in EXTENDING.md, or null on failure.
      */
     public function fetch(string $location): ?array;
 }

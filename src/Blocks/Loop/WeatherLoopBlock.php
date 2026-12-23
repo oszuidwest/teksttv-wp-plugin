@@ -6,7 +6,7 @@ use TekstTV\AdminPage;
 use TekstTV\BlockRegistry;
 use TekstTV\Blocks\Common\DurationField;
 use TekstTV\Helpers;
-use TekstTV\OpenWeatherProvider;
+use TekstTV\KnmiWeatherProvider;
 use TekstTV\WeatherProvider;
 
 final class WeatherLoopBlock
@@ -25,17 +25,6 @@ final class WeatherLoopBlock
     ];
 
     /** @var array<int, string> */
-    private const DUTCH_WEEKDAYS_SHORT = [
-        1 => 'ma',
-        2 => 'di',
-        3 => 'wo',
-        4 => 'do',
-        5 => 'vr',
-        6 => 'za',
-        7 => 'zo',
-    ];
-
-    /** @var array<int, string> */
     private const DUTCH_MONTHS_SHORT = [
         1 => 'jan',
         2 => 'feb',
@@ -51,10 +40,6 @@ final class WeatherLoopBlock
         12 => 'dec',
     ];
 
-    private static ?WeatherProvider $weather_provider = null;
-
-    private static bool $weather_provider_resolved = false;
-
     public static function register(): void
     {
         BlockRegistry::register('weather', [
@@ -68,56 +53,11 @@ final class WeatherLoopBlock
         ]);
     }
 
-    /**
-     * Get the weather provider instance.
-     * Filterable via 'teksttv_weather_provider' for custom implementations.
-     */
-    public static function getWeatherProvider(): ?WeatherProvider
-    {
-        if (self::$weather_provider_resolved) {
-            return self::$weather_provider;
-        }
-
-        $api_key = get_option('teksttv_openweather_api_key', '');
-
-        $provider = !empty($api_key) ? new OpenWeatherProvider($api_key) : null;
-
-        /**
-         * Filter the weather provider.
-         *
-         * @param WeatherProvider|null $provider The provider instance.
-         */
-        self::$weather_provider = apply_filters('teksttv_weather_provider', $provider);
-        self::$weather_provider_resolved = true;
-
-        return self::$weather_provider;
-    }
-
-    /**
-     * Reset the cached weather provider. Useful for testing.
-     */
-    public static function resetWeatherProvider(): void
-    {
-        self::$weather_provider = null;
-        self::$weather_provider_resolved = false;
-    }
-
     public static function wind_deg_to_direction(float $deg): string
     {
         $directions = ['N', 'NNO', 'NO', 'ONO', 'O', 'OZO', 'ZO', 'ZZO', 'Z', 'ZZW', 'ZW', 'WZW', 'W', 'WNW', 'NW', 'NNW'];
         $index = (int) round($deg / 22.5) % 16;
         return $directions[$index];
-    }
-
-    public static function wind_speed_to_beaufort(float $speed): int
-    {
-        $scale = [0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
-        foreach ($scale as $bft => $threshold) {
-            if ($speed < $threshold) {
-                return $bft;
-            }
-        }
-        return 12;
     }
 
     private static function format_dutch_date(\DateTimeInterface $date): string
@@ -130,7 +70,7 @@ final class WeatherLoopBlock
 
     private static function format_dutch_day_short(\DateTimeInterface $date): string
     {
-        return self::DUTCH_WEEKDAYS_SHORT[(int) $date->format('N')];
+        return strtolower(Helpers::get_day_labels()[(int) $date->format('N')]);
     }
 
     /**
@@ -146,7 +86,7 @@ final class WeatherLoopBlock
         <div class="teksttv-field-grid teksttv-field-grid--paired">
             <div class="teksttv-field teksttv-field--text">
                 <label <?php Helpers::field_for($prefix, $index, 'location'); ?>><?php echo esc_html('Locatie'); ?></label>
-                <input type="text" <?php Helpers::field_attrs($prefix, $index, 'location'); ?> value="<?php echo esc_attr((string) $location); ?>" class="regular-text" placeholder="<?php echo esc_attr('Breda, NL'); ?>" autocomplete="off" data-summary data-summary-empty="<?php echo esc_attr('Geen locatie'); ?>" />
+                <input type="text" <?php Helpers::field_attrs($prefix, $index, 'location'); ?> value="<?php echo esc_attr((string) $location); ?>" class="regular-text" placeholder="<?php echo esc_attr('Breda'); ?>" autocomplete="off" data-summary data-summary-empty="<?php echo esc_attr('Geen locatie'); ?>" />
             </div>
             <div class="teksttv-field teksttv-field--text">
                 <label <?php Helpers::field_for($prefix, $index, 'title'); ?>><?php echo esc_html('Titel'); ?></label>
@@ -193,15 +133,10 @@ final class WeatherLoopBlock
             return [];
         }
 
-        $provider = self::getWeatherProvider();
-        if (!$provider) {
-            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            error_log('TekstTV: No weather provider configured. Check the OpenWeather key under Settings > Connectors.');
-            return [];
-        }
-
+        /** @var WeatherProvider $provider */
+        $provider = apply_filters('teksttv_weather_provider', new KnmiWeatherProvider());
         $weather = $provider->fetch($location);
-        if (!$weather || empty($weather['days'])) {
+        if (empty($weather['days'])) {
             // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
             error_log(sprintf('TekstTV: Weather fetch failed for location "%s".', $location));
             return [];
@@ -221,17 +156,24 @@ final class WeatherLoopBlock
                 'description' => $day['description'],
                 'icon' => $day['icon'],
                 'wind_direction' => self::wind_deg_to_direction($day['wind_deg'] ?? 0),
-                'wind_beaufort' => self::wind_speed_to_beaufort($day['wind_speed'] ?? 0),
+                'wind_beaufort' => (int) $day['wind_beaufort'],
             ];
         }
 
-        return [[
+        $slide = [
             'type' => 'weather',
             'duration' => $duration,
             'title' => $title,
             'location' => $weather['city'],
             'days' => $days_output,
-        ]
         ];
+        if (isset($weather['climate'])) {
+            $slide['climate'] = [
+                'temp_min' => (int) round($weather['climate']['min']),
+                'temp_max' => (int) round($weather['climate']['max']),
+            ];
+        }
+
+        return [$slide];
     }
 }

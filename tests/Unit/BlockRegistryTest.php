@@ -2,8 +2,10 @@
 
 namespace TekstTV\Tests\Unit;
 
+use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use TekstTV\BlockRegistry;
+use TekstTV\Blocks\BuildContext;
 
 class BlockRegistryTest extends TestCase
 {
@@ -92,5 +94,19 @@ class BlockRegistryTest extends TestCase
     public function test_build_returns_empty_for_unknown_type(): void
     {
         $this->assertSame([], BlockRegistry::build('nonexistent', [], 'tv1'));
+    }
+
+    public function test_build_leaves_out_a_block_that_throws(): void
+    {
+        BuildContext::reset();
+        BuildContext::mark_post_seen(11);
+        BlockRegistry::register('broken', ['context' => 'loop', 'build' => static function (): array {
+            BuildContext::mark_post_seen(12);
+            throw new \TypeError('invalid data');
+        }]);
+        Functions\expect('error_log')->once()->with('TekstTV: Block "broken" failed: invalid data')->andReturn(true);
+
+        $this->assertSame([], BlockRegistry::build('broken', [], 'tv1'));
+        $this->assertSame([11], BuildContext::get_seen_post_ids());
     }
 }
