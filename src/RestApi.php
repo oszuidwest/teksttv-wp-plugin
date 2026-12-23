@@ -24,6 +24,13 @@ class RestApi
         return current_user_can('upload_files') && PostMeta::user_can_edit_any();
     }
 
+    /** The post's editor; the post type decides which TekstTV capability that takes. */
+    public static function can_read_default_image(WP_REST_Request $request): bool
+    {
+        $post_id = (int) $request->get_param('post_id');
+        return current_user_can('edit_post', $post_id) && PostMeta::user_can_edit_type((string) get_post_type($post_id));
+    }
+
     public static function register_routes(): void
     {
         register_rest_route(self::REST_NAMESPACE, '/image-data', [
@@ -41,6 +48,18 @@ class RestApi
                     'type' => 'string',
                     'sanitize_callback' => 'sanitize_key',
                 ],
+            ],
+        ]);
+
+        register_rest_route(self::REST_NAMESPACE, '/default-image', [
+            'methods' => 'GET',
+            'callback' => [self::class, 'get_default_image'],
+            'permission_callback' => [self::class, 'can_read_default_image'],
+            'args' => [
+                'post_id' => ['required' => true, 'type' => 'integer'],
+                'featured' => ['required' => true, 'type' => 'integer'],
+                'categories' => ['required' => true, 'type' => 'array', 'items' => ['type' => 'integer']],
+                'primary' => ['type' => 'integer'],
             ],
         ]);
 
@@ -115,6 +134,20 @@ class RestApi
         }
 
         return new WP_REST_Response($data, 200);
+    }
+
+    /** The default sidebar image for the editor's unsaved featured image, categories and primary category; the saved one without media access. */
+    public static function get_default_image(WP_REST_Request $request): WP_REST_Response
+    {
+        $post_id = $request->get_param('post_id');
+        // Without media access only the saved state counts, as image-data reveals no attachments then.
+        if (current_user_can('upload_files')) {
+            $data = ArticleContent::default_sidebar_image_data($post_id, $request->get_param('featured'), $request->get_param('categories'), $request->get_param('primary'));
+        } else {
+            $data = ArticleContent::default_sidebar_image_data($post_id);
+        }
+        // Playout drops a default image whose filtered URL is empty, so the preview does too.
+        return new WP_REST_Response(empty($data['url']) ? null : $data);
     }
 
     /**

@@ -86,6 +86,68 @@ class RestApiTest extends TestCase
         $this->assertErrorStatus(404, $response);
     }
 
+    /** @return iterable<string, array{list<int>, ?int, bool, ?int}> */
+    public static function defaultImageCases(): iterable
+    {
+        yield 'saved primary until the editor reports one' => [[20, 10], null, true, 88];
+        yield 'saved primary dropped with its category' => [[20], null, true, 55];
+        yield 'Yoast still reports a removed primary' => [[20], 10, true, 55];
+        yield 'edited primary before other categories' => [[10, 20, 30], 20, true, 55];
+        yield 'cleared primary, category with an image' => [[30, 20], 0, true, 55];
+        yield 'unsaved featured image, through post_thumbnail_id' => [[], 0, true, 15];
+        yield 'empty filtered URL' => [[40], 0, true, null];
+        yield 'saved state without media access' => [[], 0, false, 88];
+    }
+
+    /** @param list<int> $categories */
+    #[DataProvider('defaultImageCases')]
+    public function test_default_image_resolves_the_edited_post(array $categories, ?int $primary, bool $upload_files, ?int $expected): void
+    {
+        Functions\when('current_user_can')->justReturn($upload_files);
+        Functions\when('get_post_type')->justReturn('post');
+        Functions\when('is_object_in_taxonomy')->justReturn(true);
+        Functions\when('get_post_meta')->alias(fn($id, $key) => $key === '_yoast_wpseo_primary_category' ? '10' : '');
+        Functions\when('get_the_terms')->alias(fn() => $this->fail('The saved categories were read.'));
+        // An empty include matches every category in WordPress.
+        Functions\when('get_terms')->alias(fn($args) => array_map(fn($id) => (object) ['term_id' => $id], $args['include'] ?: [10]));
+        Functions\when('get_term_meta')->alias(fn($id) => [10 => '88', 20 => '55', 40 => '99'][$id] ?? '');
+        Functions\when('get_post_thumbnail_id')->justReturn(3);
+        Functions\when('wp_get_attachment_image_url')->alias(fn($id) => 'https://example.com/' . $id . '.jpg');
+        Functions\when('wp_get_attachment_caption')->justReturn('');
+        $post = self::makePost();
+        Functions\when('get_post')->justReturn($post);
+        Functions\when('apply_filters')->alias(fn($hook, $value, $arg) => match ($hook) {
+            'post_thumbnail_id' => $arg === $post ? $value + 10 : $value,
+            'teksttv_image_url' => $arg === 99 ? '' : $value,
+            // The filter only gets what saved meta can hold: '' or an ID as a string.
+            'teksttv_primary_category' => in_array($value, ['', '10', '20'], true) ? $value : $this->fail('Filter got ' . var_export($value, true)),
+            default => $value,
+        });
+        $request = self::requestMock(['post_id' => 42, 'featured' => 5, 'categories' => $categories, 'primary' => $primary]);
+
+        $data = RestApi::get_default_image($request)->get_data();
+        $this->assertSame($expected === null ? null : ['url' => 'https://example.com/' . $expected . '.jpg'], $data);
+    }
+
+    /** @return iterable<string, array{list<string>, bool}> */
+    public static function defaultImageGrants(): iterable
+    {
+        yield 'editor of the post' => [['edit_post', 'edit_teksttv'], true];
+        yield 'no access to the post' => [['edit_teksttv'], false];
+        yield 'no TekstTV capability for its type' => [['edit_post', 'edit_teksttv_messages'], false];
+    }
+
+    /** @param list<string> $caps */
+    #[DataProvider('defaultImageGrants')]
+    public function test_default_image_needs_the_post_and_its_tekst_tv_capability(array $caps, bool $expected): void
+    {
+        self::stubOptions(['teksttv_features' => ['messages']]);
+        Functions\when('get_post_type')->justReturn('post');
+        Functions\when('current_user_can')->alias(static fn(string $cap, ...$args): bool => in_array($cap, $caps, true) && ($cap !== 'edit_post' || $args === [42]));
+
+        $this->assertSame($expected, RestApi::can_read_default_image(self::requestMock(['post_id' => 42])));
+    }
+
     public function test_generate_content_returns_403_when_ai_generate_disabled(): void
     {
         Functions\when('get_option')->justReturn(['custom_title', 'scheduling']);

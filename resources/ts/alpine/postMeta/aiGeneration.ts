@@ -107,7 +107,7 @@ export function requestAiGeneration(
     if (statusEl) statusEl.textContent = 'AI-inhoud wordt gegenereerd…';
 
     wp.apiFetch<GenerateResponse>({
-        url: config.generateUrl,
+        path: 'teksttv/v1/generate',
         method: 'POST',
         data: {
             post_id: config.postId,

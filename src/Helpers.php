@@ -615,7 +615,7 @@ class Helpers
      */
     public static function admin_script_dependencies(): array
     {
-        return ['jquery', 'underscore', 'media-editor', 'wp-api-fetch'];
+        return ['jquery', 'underscore', 'media-editor', 'wp-api-fetch', 'wp-hooks'];
     }
 
     public static function enqueue_admin_script(): void

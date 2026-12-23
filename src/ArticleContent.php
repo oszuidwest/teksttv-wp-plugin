@@ -192,24 +192,22 @@ final class ArticleContent
     /**
      * The sidebar image without an override: primary category, categories, featured image.
      * An empty filtered URL stops the fallback; callers must check `url`.
+     * The editor's unsaved IDs replace the saved ones when given.
      *
+     * @param list<int>|null $categories
      * @return array<string, string>|null
      */
-    public static function default_sidebar_image_data(int $post_id): ?array
+    public static function default_sidebar_image_data(int $post_id, ?int $featured = null, ?array $categories = null, ?int $primary = null): ?array
     {
-        return self::category_image_data($post_id) ?? self::image_data(self::thumbnail_id($post_id), 'text_sidebar');
-    }
-
-    /** @return array<string, string>|null The first category image, primary category first; may have an empty filtered `url`. */
-    public static function category_image_data(int $post_id): ?array
-    {
-        foreach (self::category_ids($post_id) as $term_id) {
+        foreach (self::category_ids($post_id, $categories, $primary) as $term_id) {
             $data = self::image_data(get_term_meta($term_id, CategoryMeta::META_KEY, true), 'text_sidebar');
             if ($data) {
                 return $data;
             }
         }
-        return null;
+        // An unsaved ID gets the hook that get_post_thumbnail_id() applies to the saved one.
+        $featured = $featured === null ? self::thumbnail_id($post_id) : (int) apply_filters('post_thumbnail_id', $featured, get_post($post_id));
+        return self::image_data($featured, 'text_sidebar');
     }
 
     /** Null suppresses the sidebar image, 0 uses the fallback chain, otherwise an attachment ID. */
@@ -219,21 +217,35 @@ final class ArticleContent
         return $raw === '0' || $raw === 0 ? null : self::attachment_id($raw);
     }
 
-    /** @return \Generator<int, int> Primary category first; lazy, so a primary image skips get_the_terms(). */
-    private static function category_ids(int $post_id): \Generator
+    /**
+     * @param list<int>|null $categories
+     * @return \Generator<int, int> Primary category first; lazy, so a primary image skips get_the_terms().
+     */
+    private static function category_ids(int $post_id, ?array $categories = null, ?int $primary = null): \Generator
     {
         // Queries only prime the terms of their own post type, so types without categories would cost a term query per post.
         $post_type = get_post_type($post_id);
         if ($post_type === false || !is_object_in_taxonomy($post_type, 'category')) {
             return;
         }
-        $primary = apply_filters('teksttv_primary_category', get_post_meta($post_id, '_yoast_wpseo_primary_category', true), $post_id);
+        $primary ??= get_post_meta($post_id, '_yoast_wpseo_primary_category', true);
+        // With an edited category list the filter gets the saved meta form: the ID as a string while the list holds it, else ''.
+        if ($categories !== null) {
+            $primary = in_array((int) $primary, $categories, true) ? (string) (int) $primary : '';
+        }
+        $primary = apply_filters('teksttv_primary_category', $primary, $post_id);
         if (is_numeric($primary) && $primary) {
             yield (int) $primary;
         }
-        // Reuse the object-term cache primed by the caller's WP_Query.
-        $categories = get_the_terms($post_id, 'category');
-        foreach (is_array($categories) ? $categories : [] as $category) {
+        $terms = match ($categories) {
+            // Reuse the object-term cache primed by the caller's WP_Query.
+            null => get_the_terms($post_id, 'category'),
+            // An empty include would match every category.
+            [] => [],
+            // Unsaved IDs get the same name order.
+            default => get_terms(['taxonomy' => 'category', 'include' => $categories, 'hide_empty' => false]),
+        };
+        foreach (is_array($terms) ? $terms : [] as $category) {
             yield (int) $category->term_id;
         }
     }
