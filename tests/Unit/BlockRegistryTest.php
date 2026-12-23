@@ -102,9 +102,9 @@ class BlockRegistryTest extends TestCase
         BuildContext::mark_post_seen(11);
         BlockRegistry::register('broken', ['context' => 'loop', 'build' => static function (): array {
             BuildContext::mark_post_seen(12);
-            throw new \TypeError('broken');
+            throw new \TypeError('invalid data');
         }]);
-        Functions\expect('error_log')->once()->with('TekstTV: Block "broken" failed: broken')->andReturn(true);
+        Functions\expect('error_log')->once()->with('TekstTV: Block "broken" failed: invalid data')->andReturn(true);
 
         $this->assertSame([], BlockRegistry::build('broken', [], 'tv1'));
         $this->assertSame([11], BuildContext::get_seen_post_ids());

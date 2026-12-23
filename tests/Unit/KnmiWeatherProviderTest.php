@@ -25,7 +25,7 @@ class KnmiWeatherProviderTest extends TestCase
         foreach ($highs as $date => $high) {
             $forecast[] = ['date' => $date . 'T00:00:00Z', 'weatherType' => 1381, 'temperature' => ['min' => 6, 'max' => $high]];
         }
-        Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-12-23 00:30'));
+        Functions\when('current_datetime')->justReturn(new \DateTimeImmutable('2026-12-22 23:30 UTC'));
         Functions\when('sanitize_title')->returnArg();
         Functions\when('get_transient')->justReturn(false);
         Functions\when('wp_remote_retrieve_response_code')->alias(static fn(?array $body): int => $body === null ? 500 : 200);
