@@ -34,11 +34,11 @@ class KnmiWeatherProviderTest extends TestCase
         Functions\when('wp_remote_retrieve_body')->alias('json_encode');
         Functions\when('wp_remote_get')->alias(function (string $url) use ($forecast, $detail): ?array {
             $this->last_url = $url;
-            return match (true) {
-                str_contains($url, 'pdok') => ['response' => ['docs' => [
+            return match ($url) {
+                'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q=Breda&fq=type%3Awoonplaats&fl=woonplaatsnaam%2Ccentroide_ll&rows=1' => ['response' => ['docs' => [
                     ['woonplaatsnaam' => 'Breda', 'centroide_ll' => 'POINT(4.75557262 51.5803579)'],
                 ]]],
-                str_contains($url, '/weather?location=A409') => ['daily' => ['forecast' => $forecast]],
+                'https://api.app.knmi.cloud/weather?location=A409' => ['daily' => ['forecast' => $forecast]],
                 default => $detail,
             };
         });

@@ -89,7 +89,7 @@ class KnmiWeatherProvider implements WeatherProvider
                 return null;
             }
 
-            // round() throws on anything but a number, so bad data is never cached.
+            // round() throws on text or an array, so such data is never cached.
             $range = $detail['climate']['averageTemperatureRange'] ?? [];
             if (isset($range['min'], $range['max'])) {
                 $climate ??= ['min' => round($range['min']), 'max' => round($range['max'])];
