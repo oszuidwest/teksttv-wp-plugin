@@ -119,6 +119,8 @@ class RestApiTest extends TestCase
         Functions\when('apply_filters')->alias(fn($hook, $value, $arg) => match ($hook) {
             'post_thumbnail_id' => $arg === $post ? $value + 10 : $value,
             'teksttv_image_url' => $arg === 99 ? '' : $value,
+            // A filter may tell 0 apart from the empty meta of a post without a primary.
+            'teksttv_primary_category' => $value === 0 ? 10 : $value,
             default => $value,
         });
         $request = self::requestMock(['post_id' => 42, 'featured' => 5, 'categories' => $categories, 'primary' => $primary]);
