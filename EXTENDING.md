@@ -225,7 +225,7 @@ add_filter(
 
 `icon` is the name of an icon in the playout app and `climate`, the average temperatures for the time of year, is optional.
 
-An add-on provider may implement its own caching and error handling.
+The first day must be today. `fetch()` runs each time the slides are requested, so a provider that calls a slow service should do its own caching.
 
 ## REST output
 

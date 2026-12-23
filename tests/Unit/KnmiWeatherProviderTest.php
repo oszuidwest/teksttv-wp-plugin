@@ -38,8 +38,8 @@ class KnmiWeatherProviderTest extends TestCase
                 str_contains($url, 'pdok') => ['response' => ['docs' => [
                     ['woonplaatsnaam' => 'Breda', 'centroide_ll' => 'POINT(4.75557262 51.5803579)'],
                 ]]],
-                str_contains($url, '/detail') => $detail,
-                default => ['daily' => ['forecast' => $forecast]],
+                str_contains($url, '/weather?location=A409') => ['daily' => ['forecast' => $forecast]],
+                default => $detail,
             };
         });
     }
