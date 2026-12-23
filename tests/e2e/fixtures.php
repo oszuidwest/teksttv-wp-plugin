@@ -15,7 +15,6 @@ update_option('timezone_string', '');
 update_option('teksttv_max_post_age', 30);
 wp_delete_file(WPMU_PLUGIN_DIR . '/rss-clock.php');
 delete_option('teksttv_test_clock');
-delete_option('teksttv_openweather_api_key');
 
 update_option('teksttv_channels', [['slug' => 'tv1', 'label' => 'TV 1']]);
 

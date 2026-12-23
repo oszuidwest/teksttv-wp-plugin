@@ -10,7 +10,7 @@ TekstTV can be extended from a separate WordPress plugin. Do not modify the Teks
 | `teksttv_image_url` | Replace an attachment URL for a specific image slot |
 | `teksttv_image_attribution` | Add attribution to attachment data |
 | `teksttv_primary_category` | Select the category used for an article sidebar image |
-| `teksttv_weather_provider` | Replace the OpenWeather implementation |
+| `teksttv_weather_provider` | Replace the KNMI implementation |
 
 Built-in block types register on `init` at priority 5. Add-ons should register at priority 10 or later and guard against TekstTV being unavailable:
 
@@ -196,7 +196,7 @@ Implement `TekstTV\WeatherProvider` and replace the default provider with `tekst
 ```php
 add_filter(
     'teksttv_weather_provider',
-    static fn(?\TekstTV\WeatherProvider $default): \TekstTV\WeatherProvider => new StationWeatherProvider(),
+    static fn(\TekstTV\WeatherProvider $default): \TekstTV\WeatherProvider => new StationWeatherProvider(),
     10,
     1
 );
@@ -215,14 +215,17 @@ add_filter(
             'weather_id' => 800,
             'icon' => '01d',
             'description' => 'Helder',
-            'wind_speed' => 3.4,
+            'wind_beaufort' => 3,
             'wind_deg' => 225,
         ],
     ],
+    'climate' => ['min' => 12.8, 'max' => 23.2],
 ]
 ```
 
-The provider is resolved once per request. An add-on provider may implement its own caching and error handling.
+`icon` is the name of an icon in the playout app and `climate`, the average temperatures for the time of year, is optional.
+
+An add-on provider may implement its own caching and error handling.
 
 ## REST output
 

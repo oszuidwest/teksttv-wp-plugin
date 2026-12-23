@@ -3,6 +3,7 @@
 namespace TekstTV\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Brain\Monkey\Functions;
 use TekstTV\BlockRegistry;
 
 class BlockRegistryTest extends TestCase
@@ -92,5 +93,13 @@ class BlockRegistryTest extends TestCase
     public function test_build_returns_empty_for_unknown_type(): void
     {
         $this->assertSame([], BlockRegistry::build('nonexistent', [], 'tv1'));
+    }
+
+    public function test_build_leaves_out_a_block_that_throws(): void
+    {
+        BlockRegistry::register('broken', ['context' => 'loop', 'build' => static fn(): array => throw new \TypeError('broken')]);
+        Functions\expect('error_log')->once()->andReturn(true);
+
+        $this->assertSame([], BlockRegistry::build('broken', [], 'tv1'));
     }
 }

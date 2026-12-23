@@ -205,15 +205,6 @@ $render_feature_option = static function (string $value, string $label) use ($fe
         </div>
 
         <div class="teksttv-card">
-            <h2><?php echo esc_html('Weer'); ?></h2>
-            <?php if (current_user_can('manage_options')) : ?>
-            <p class="description"><?php echo wp_kses(sprintf('Stel de OpenWeather-API-sleutel voor weerslides in via <a href="%s">WordPress Connectors</a>.', esc_url(admin_url('options-connectors.php'))), ['a' => ['href' => []]]); ?></p>
-            <?php else : ?>
-            <p class="description"><?php echo esc_html('Vraag een beheerder om de OpenWeather-API-sleutel voor weerslides in te stellen.'); ?></p>
-            <?php endif; ?>
-        </div>
-
-        <div class="teksttv-card">
             <h2><?php echo esc_html('Preview'); ?></h2>
             <p class="description"><?php echo esc_html('Configureer de live preview die getoond wordt bij het bewerken van posts.'); ?></p>
             <table class="form-table teksttv-form-table">

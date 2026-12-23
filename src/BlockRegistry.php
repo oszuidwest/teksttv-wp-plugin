@@ -102,6 +102,13 @@ class BlockRegistry
             return [];
         }
 
-        return call_user_func($type['build'], $data, $channel) ?: [];
+        try {
+            return call_user_func($type['build'], $data, $channel) ?: [];
+        } catch (\Throwable $e) {
+            // One broken block must not take the whole channel off the air.
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('TekstTV: Block failed: ' . $e->getMessage());
+            return [];
+        }
     }
 }
