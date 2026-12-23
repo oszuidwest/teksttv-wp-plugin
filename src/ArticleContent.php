@@ -229,9 +229,9 @@ final class ArticleContent
             return;
         }
         $primary ??= get_post_meta($post_id, '_yoast_wpseo_primary_category', true);
-        // An edited category list drops a primary it no longer holds, saved or still reported by Yoast, to the empty meta value.
-        if ($categories !== null && !in_array((int) $primary, $categories, true)) {
-            $primary = '';
+        // With an edited category list the filter gets the saved meta form: the ID as a string while the list holds it, else ''.
+        if ($categories !== null) {
+            $primary = in_array((int) $primary, $categories, true) ? (string) (int) $primary : '';
         }
         $primary = apply_filters('teksttv_primary_category', $primary, $post_id);
         if (is_numeric($primary) && $primary) {
