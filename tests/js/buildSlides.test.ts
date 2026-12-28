@@ -16,7 +16,7 @@ function editorDocument(content: string, fields: Record<string, string> = {}): D
 
 function setEditorStore(title: unknown): void {
     (globalThis as { wp?: unknown }).wp = {
-        autop: { autop: (text: string) => text },
+        autop: { autop: (text: string) => `autop(${text})` },
         data: { select: () => ({ getEditedPostAttribute: () => title }), subscribe: () => () => {} },
     };
 }
@@ -39,7 +39,7 @@ describe('buildSlidesFromDom', () => {
 
         expect(slides).toHaveLength(1);
         // Without a block editor title, the classic title field is used.
-        expect(slides[0]).toMatchObject({ type: 'text', title: 'Klassieke kop', body: '<p>foo---bar</p>' });
+        expect(slides[0]).toMatchObject({ type: 'text', title: 'Klassieke kop', body: 'autop(<p>foo---bar</p>)' });
     });
 
     test('does not split preview pages when the feature is disabled', () => {
@@ -50,7 +50,7 @@ describe('buildSlidesFromDom', () => {
         const slides = buildSlidesFromDom({ pageSeparator: false } as TeksttvPostConfig, null);
 
         expect(slides).toHaveLength(1);
-        expect(slides[0]).toMatchObject({ type: 'text', body: content });
+        expect(slides[0]).toMatchObject({ type: 'text', body: `autop(${content})` });
     });
 
     test('takes the title from the block editor store', () => {

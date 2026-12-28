@@ -11,8 +11,8 @@ function getEditorHtml(id: string): string | null {
 
 /** The TekstTV field as HTML. Plain text is encoded, as it is on save. */
 export function getTeksttvEditorHtml(): string {
-    const content = getEditorHtml('teksttv_content') ?? '';
-    return document.querySelector('.teksttv-plain-editor') ? escAttr(content) : content;
+    const plain = document.querySelector<HTMLTextAreaElement>('.teksttv-plain-editor');
+    return plain ? escAttr(plain.value) : (getEditorHtml('teksttv_content') ?? '');
 }
 
 function getStoreTitle(): string | null {
