@@ -138,7 +138,6 @@ class PostMeta
             // The block editor keys post terms by the taxonomy's REST base.
             'regionRestBase' => $region_taxonomy && $region_taxonomy->show_in_rest ? ($region_taxonomy->rest_base ?: $region_taxonomy->name) : '',
             'pageSeparator' => $page_separator,
-            'plainText' => !self::has_rich_text_features(),
         ];
         wp_add_inline_script('teksttv-admin', 'var teksttvPost = ' . wp_json_encode($config) . ';', 'before');
     }

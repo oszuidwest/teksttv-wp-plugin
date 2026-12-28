@@ -128,7 +128,8 @@ test.describe('administrator admin screens', () => {
             await expect
                 .poll(async () => (await previewSlide(page))?.body)
                 .toBe('<p>Regel een<br />\nRegel twee</p>\n<p>Alinea &lt;br&gt; &amp; slot</p>\n');
-            await expect(page.locator('#teksttv-preview-counter')).toHaveText('1 / 2');
+            // The typed <br> counts as a word: it is text on air too.
+            await expect(page.locator('#teksttv-wordcount')).toHaveText(/^10(?: \/ \d+)? woorden · 2 slides$/);
         });
 
         test('post editor keeps the counter and preview on one slide when separators are disabled', async ({
@@ -369,7 +370,7 @@ test.describe('administrator admin screens', () => {
 
     test('live preview follows the Gutenberg post title', async ({ page }) => {
         await openFixturePostEditor(page);
-        const previewTitle = async () => (await previewSlide(page))?.title ?? null;
+        const previewTitle = async () => (await previewSlide(page))?.title;
 
         await page.locator('#teksttv-title').fill('');
         await editPost(page, { title: 'Eerste titel' });

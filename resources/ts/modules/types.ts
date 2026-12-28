@@ -34,7 +34,6 @@ export interface TeksttvPostConfig {
     wordLimitPhoto: number;
     regionRestBase: string;
     pageSeparator: boolean;
-    plainText: boolean;
 }
 
 export interface WPTinyMCEEditor {

@@ -1,3 +1,5 @@
+import { escAttr } from '../../modules/utils';
+
 /** Read visible TinyMCE content, falling back to its textarea. */
 function getEditorHtml(id: string): string | null {
     const editor = typeof tinymce !== 'undefined' ? tinymce?.get(id) : null;
@@ -7,8 +9,10 @@ function getEditorHtml(id: string): string | null {
     return document.querySelector<HTMLTextAreaElement>(`#${id}`)?.value ?? null;
 }
 
+/** The TekstTV field as HTML. Plain text is encoded, as it is on save. */
 export function getTeksttvEditorHtml(): string {
-    return getEditorHtml('teksttv_content') ?? '';
+    const content = getEditorHtml('teksttv_content') ?? '';
+    return document.querySelector('.teksttv-plain-editor') ? escAttr(content) : content;
 }
 
 function getStoreTitle(): string | null {

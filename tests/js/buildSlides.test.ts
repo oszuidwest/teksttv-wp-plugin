@@ -16,6 +16,7 @@ function editorDocument(content: string, fields: Record<string, string> = {}): D
 
 function setEditorStore(title: unknown): void {
     (globalThis as { wp?: unknown }).wp = {
+        autop: { autop: (text: string) => text },
         data: { select: () => ({ getEditedPostAttribute: () => title }), subscribe: () => () => {} },
     };
 }

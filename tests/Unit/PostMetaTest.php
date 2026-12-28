@@ -409,7 +409,6 @@ class PostMetaTest extends TestCase
                 $config = json_decode(substr($script, strlen($prefix), -1), true);
                 return is_array($config)
                     && $config['pageSeparator'] === $page_separator
-                    && $config['plainText'] === !array_intersect(['bold', 'italic', 'underline', 'lists'], $features)
                     && $config['aiSupported'] === in_array('ai_generate', $features, true)
                     && $config['regionRestBase'] === 'regio'
                     && (!$auto_draft || $config['fallbackTitle'] === '')
