@@ -3,7 +3,7 @@ import { siblingFocusTarget } from './dom';
 import type { Slide, WPMediaAttachment } from './types';
 import { removeElementWithUndo } from './undo';
 
-/** Escape a string for safe insertion into an HTML attribute. */
+/** Escape a string for safe insertion into HTML text or an attribute. */
 export function escAttr(value: string | number): string {
     return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

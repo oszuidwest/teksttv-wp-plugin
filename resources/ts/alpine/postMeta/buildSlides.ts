@@ -43,7 +43,8 @@ export function buildSlidesFromDom(
             type: 'text' as const,
             duration: 20000,
             title,
-            body: trimmed,
+            // Playout runs wpautop() on every page.
+            body: wp.autop.autop(trimmed),
         };
         if (sidebarImg) slide.image = sidebarImg;
         result.push(slide);
