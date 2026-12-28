@@ -6,10 +6,15 @@ test.afterEach(async ({ page }) => {
     expect(await getBrowserErrors(page)).toEqual([]);
 });
 
-async function previewImage(page: Page): Promise<string | null> {
+/** The preview URL carries the slide as base64 JSON. */
+async function previewSlide(page: Page): Promise<{ title?: string; body?: string; image?: { url: string } } | null> {
     const src = (await page.locator('#teksttv-preview-iframe').getAttribute('src')) ?? '';
     const data = new URL(src, 'http://localhost').searchParams.get('data');
-    return data ? (JSON.parse(Buffer.from(data, 'base64').toString('utf8')).image?.url ?? null) : null;
+    return data ? JSON.parse(Buffer.from(data, 'base64').toString('utf8')) : null;
+}
+
+async function previewImage(page: Page): Promise<string | null> {
+    return (await previewSlide(page))?.image?.url ?? null;
 }
 
 function editPost(page: Page, edits: Record<string, unknown>): Promise<void> {
@@ -109,6 +114,21 @@ test.describe('administrator admin screens', () => {
             await page.locator('.teksttv-plain-separator').click();
             await editor.pressSequentially('Nieuwe ');
             await expect(editor).toHaveValue('Eerste slide\n---\nNieuwe Tweede slide');
+        });
+
+        test('preview shows line breaks and typed tags in plain text the way playout does', async ({
+            page,
+            runWordPressPHP,
+        }) => {
+            await runWordPressPHP("update_option('teksttv_features', ['custom_title', 'page_separator']);");
+
+            await openFixturePostEditor(page);
+            await page.locator('#teksttv_content').fill('Regel een\nRegel twee\n\nAlinea <br> & slot\n---\nSlide twee');
+
+            await expect
+                .poll(async () => (await previewSlide(page))?.body)
+                .toBe('<p>Regel een<br />\nRegel twee</p>\n<p>Alinea &lt;br&gt; &amp; slot</p>\n');
+            await expect(page.locator('#teksttv-preview-counter')).toHaveText('1 / 2');
         });
 
         test('post editor keeps the counter and preview on one slide when separators are disabled', async ({
@@ -349,12 +369,7 @@ test.describe('administrator admin screens', () => {
 
     test('live preview follows the Gutenberg post title', async ({ page }) => {
         await openFixturePostEditor(page);
-        // The preview URL carries the slide as base64 JSON.
-        const previewTitle = async () => {
-            const src = (await page.locator('#teksttv-preview-iframe').getAttribute('src')) ?? '';
-            const data = new URL(src, 'http://localhost').searchParams.get('data');
-            return data ? (JSON.parse(Buffer.from(data, 'base64').toString('utf8')).title ?? null) : null;
-        };
+        const previewTitle = async () => (await previewSlide(page))?.title ?? null;
 
         await page.locator('#teksttv-title').fill('');
         await editPost(page, { title: 'Eerste titel' });

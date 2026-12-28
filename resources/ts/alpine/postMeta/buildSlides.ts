@@ -1,5 +1,5 @@
 import type { ImageData, Slide, TeksttvPostConfig, TextSlide } from '../../modules/types';
-import { splitPages } from '../../modules/utils';
+import { escAttr, splitPages } from '../../modules/utils';
 import { getCurrentPostTitle, getTeksttvEditorHtml } from './editorContent';
 
 export function resolveSidebarImage(
@@ -43,7 +43,8 @@ export function buildSlidesFromDom(
             type: 'text' as const,
             duration: 20000,
             title,
-            body: trimmed,
+            // Playout encodes plain text and runs wpautop() on it.
+            body: config?.plainText ? wp.autop.autop(escAttr(trimmed)) : trimmed,
         };
         if (sidebarImg) slide.image = sidebarImg;
         result.push(slide);

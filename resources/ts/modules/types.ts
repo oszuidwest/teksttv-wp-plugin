@@ -34,6 +34,7 @@ export interface TeksttvPostConfig {
     wordLimitPhoto: number;
     regionRestBase: string;
     pageSeparator: boolean;
+    plainText: boolean;
 }
 
 export interface WPTinyMCEEditor {
@@ -86,6 +87,7 @@ export interface WPMediaOptions {
 }
 
 interface WPGlobal {
+    autop: { autop(text: string): string };
     hooks: { addAction(hook: string, namespace: string, callback: () => void): void };
     media(options: WPMediaOptions): WPMediaFrame;
     apiFetch<T>(options: { path: string; method?: 'GET' | 'POST'; data?: Record<string, unknown> }): Promise<T>;
