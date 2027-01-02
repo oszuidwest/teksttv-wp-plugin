@@ -69,6 +69,7 @@ class RestApiTest extends TestCase
         Functions\when('is_wp_error')->alias(fn ($thing) => $thing instanceof \WP_Error);
         Functions\when('wp_slash')->returnArg();
         Functions\when('wp_kses_post')->returnArg();
+        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\when('get_the_date')->justReturn('zaterdag 2 januari 2027');
     }
 
@@ -236,7 +237,6 @@ class RestApiTest extends TestCase
                 return true;
             }
         );
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\expect('update_post_meta')->twice();
 
         $body_text = self::words(50);
@@ -360,7 +360,6 @@ class RestApiTest extends TestCase
         $body_text = self::words(50);
         $normalized_body = $body_text . '.';
 
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\expect('update_post_meta')->once()->with(42, '_teksttv_ai_body', $normalized_body);
         Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder($body_text, self::factCheck('‘vrijdag’ moet ‘zaterdag’ zijn.')));
 
@@ -378,7 +377,6 @@ class RestApiTest extends TestCase
             'word_limit_photo' => 25,
         ]
         ]);
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\when('update_post_meta')->justReturn(true);
 
         // Valid without a photo; too long with one.
@@ -399,7 +397,6 @@ class RestApiTest extends TestCase
     public function test_generate_content_prefixes_the_unsaved_region(): void
     {
         self::stubHappyPath(['teksttv_ai_prompts' => ['min_input_words' => 0, 'region_taxonomy' => 'regio']]);
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\when('update_post_meta')->justReturn(true);
         Functions\when('esc_html')->returnArg();
         Functions\when('taxonomy_exists')->justReturn(true);
