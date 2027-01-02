@@ -208,7 +208,8 @@ class AiGenerator
             return $result;
         }
 
-        return json_decode($result, true)['meldingen'] ?? new \WP_Error('teksttv_check_unreadable', 'AI gaf een onleesbaar antwoord.');
+        $checks = json_decode($result)->meldingen ?? null;
+        return is_array($checks) ? $checks : new \WP_Error('teksttv_check_unreadable', 'AI gaf een onleesbaar antwoord.');
     }
 
     /**

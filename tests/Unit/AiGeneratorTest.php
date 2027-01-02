@@ -523,6 +523,7 @@ class AiGeneratorTest extends TestCase
             'findings' => [self::factCheck('‘vrijdag’ moet ‘zaterdag’ zijn.'), ['‘vrijdag’ moet ‘zaterdag’ zijn.'], ''],
             'provider failure' => [new \WP_Error('prompt_network_error', 'API timeout'), null, 'Factcheck mislukt: API timeout'],
             'unreadable answer' => ['{"meldingen":', null, 'Factcheck mislukt: AI gaf een onleesbaar antwoord.'],
+            'answer without a list' => ['{"meldingen":"geen"}', null, 'Factcheck mislukt: AI gaf een onleesbaar antwoord.'],
         ];
     }
 
@@ -536,15 +537,12 @@ class AiGeneratorTest extends TestCase
         Functions\when('wp_slash')->returnArg();
         Functions\when('update_post_meta')->justReturn(true);
         $builder = self::mockAiBuilder(self::words(50), $response);
-        $prompts = [];
-        Functions\when('wp_ai_client_prompt')->alias(function (string $prompt) use ($builder, &$prompts) {
-            $prompts[] = $prompt;
-            return $builder;
-        });
+        $check_prompt = null;
+        Functions\expect('wp_ai_client_prompt')->twice()->with(\Mockery::capture($check_prompt))->andReturn($builder);
 
         $result = AiGenerator::generate_for_post(self::makePost(['post_content' => '<p>Artikeltekst</p>']), 'body', self::aiConfig(['fact_check' => true]));
 
-        $this->assertStringContainsString("Publicatiedatum: zaterdag 2 januari 2027\n\nTitel: Titel\n\nArtikel:\nArtikeltekst\n\nTekst voor tekst-tv:\nwoord woord", $prompts[1]);
+        $this->assertStringContainsString("Publicatiedatum: zaterdag 2 januari 2027\n\nTitel: Titel\n\nArtikel:\nArtikeltekst\n\nTekst voor tekst-tv:\nwoord woord", $check_prompt);
         $this->assertSame('<p>' . self::words(50) . '.</p>', $result['fields']['body']);
         $this->assertSame($checks, $result['checks']);
         $this->assertSame($warning, $result['warning']);

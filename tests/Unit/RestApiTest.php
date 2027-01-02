@@ -249,6 +249,7 @@ class RestApiTest extends TestCase
         $data = $response->get_data();
         $this->assertSame('Korte kop', $data['title']);
         $this->assertSame($body_text . '.', $data['body']);
+        $this->assertSame([], $data['checks']);
         $this->assertArrayNotHasKey('warning', $data);
     }
 

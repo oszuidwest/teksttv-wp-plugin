@@ -124,8 +124,6 @@ export function requestAiGeneration(
     }, 2500);
     statusEl?.classList.remove('is-error', 'is-warning');
     if (statusEl) statusEl.textContent = 'AI-inhoud wordt gegenereerd…';
-    // A new title leaves the checked text as it is.
-    if (field !== 'title') showFactCheck([]);
 
     wp.apiFetch<GenerateResponse>({
         path: 'teksttv/v1/generate',
@@ -140,18 +138,15 @@ export function requestAiGeneration(
         },
     })
         .then((data) => {
-            if (field === 'both') {
-                if (data.title) applyTeksttvTitle(data.title);
-                if (data.body) applyTeksttvBody(data.body);
-            } else if (field === 'title' && data.content) {
-                applyTeksttvTitle(data.content);
-            } else if (field === 'body' && data.content) {
-                applyTeksttvBody(data.content);
+            const title = field === 'title' ? data.content : data.title;
+            const body = field === 'body' ? data.content : data.body;
+            if (title) applyTeksttvTitle(title);
+            if (body) {
+                applyTeksttvBody(body);
+                showFactCheck(data.checks ?? []);
             }
 
             onApplied?.();
-
-            if (data.checks) showFactCheck(data.checks);
 
             if (data.warning && statusEl) {
                 statusEl.textContent = data.warning;
