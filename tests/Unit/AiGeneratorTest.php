@@ -4,7 +4,10 @@ namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use TekstTV\AiGenerator;
+use TekstTV\Helpers;
 
 class AiGeneratorTest extends TestCase
 {
@@ -29,6 +32,7 @@ class AiGeneratorTest extends TestCase
             'title_char_limit' => 40,
             'min_input_words' => 0,
             'ensure_terminal_period' => true,
+            'fact_check' => false,
             'region_taxonomy' => '',
             'provider' => '',
             'model' => '',
@@ -156,11 +160,6 @@ class AiGeneratorTest extends TestCase
             ['teksttv_ai_rate_7_1', AiGenerator::REQUESTS_PER_MINUTE, 1],
             ['teksttv_ai_rate_7_2', 1, 60],
         ], $writes);
-    }
-
-    private static function words(int $count): string
-    {
-        return implode(' ', array_fill(0, $count, 'woord'));
     }
 
     /** @return array<string, array{string, string, array<string, mixed>, bool, string}> */
@@ -345,7 +344,7 @@ class AiGeneratorTest extends TestCase
 
     public function test_generate_single_field_returns_body_with_wpautop(): void
     {
-        $body = implode(' ', array_fill(0, 50, 'woord'));
+        $body = self::words(50);
         $builder = self::mockAiBuilder($body);
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
@@ -359,7 +358,7 @@ class AiGeneratorTest extends TestCase
 
     public function test_generate_single_field_can_leave_body_without_terminal_punctuation(): void
     {
-        $body = implode(' ', array_fill(0, 50, 'woord'));
+        $body = self::words(50);
         $builder = self::mockAiBuilder($body);
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
@@ -440,7 +439,7 @@ class AiGeneratorTest extends TestCase
     public function test_generate_for_post_refreshes_slash_safe_prefixed_audit_baseline(): void
     {
         Functions\when('get_option')->justReturn(['bold']);
-        $body_text = implode(' ', array_fill(0, 49, 'woord')) . ' C:\\Nieuws';
+        $body_text = self::words(49) . ' C:\\Nieuws';
         $builder = self::mockAiBuilder($body_text, $body_text);
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
@@ -478,7 +477,7 @@ class AiGeneratorTest extends TestCase
     public function test_generate_for_post_generates_both_fields(): void
     {
         Functions\when('get_option')->justReturn(['bold']);
-        $builder = self::mockAiBuilder('Korte kop', implode(' ', array_fill(0, 50, 'woord')));
+        $builder = self::mockAiBuilder('Korte kop', self::words(50));
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
         Functions\expect('is_wp_error')->andReturn(false);
@@ -495,6 +494,7 @@ class AiGeneratorTest extends TestCase
         $this->assertSame('Korte kop', $result['fields']['title']);
         $this->assertStringStartsWith('<p>', $result['fields']['body']);
         $this->assertSame($result['fields']['body'], $saved_body);
+        $this->assertNull($result['checks']);
     }
 
     public function test_generate_for_post_keeps_title_when_body_fails(): void
@@ -511,6 +511,60 @@ class AiGeneratorTest extends TestCase
         $this->assertIsArray($result);
         $this->assertSame(['title' => 'Korte kop'], $result['fields']);
         $this->assertSame('Tekst genereren mislukt: API timeout', $result['warning']);
+    }
+
+    /** @return array<string, array{string|\WP_Error, list<string>|null, string}> */
+    public static function factChecks(): array
+    {
+        return [
+            'no findings' => [self::factCheck(), [], ''],
+            'findings' => [self::factCheck('‘vrijdag’ moet ‘zaterdag’ zijn.'), ['‘vrijdag’ moet ‘zaterdag’ zijn.'], ''],
+            'provider failure' => [new \WP_Error('prompt_network_error', 'API timeout'), null, 'Factcheck mislukt: API timeout'],
+            'unreadable answer' => ['{"meldingen":', null, 'Factcheck mislukt: AI gaf een onleesbaar antwoord.'],
+            'answer without a list' => ['{"meldingen":"geen"}', null, 'Factcheck mislukt: AI gaf een onleesbaar antwoord.'],
+        ];
+    }
+
+    /** @param list<string>|null $checks */
+    #[DataProvider('factChecks')]
+    public function test_generate_for_post_checks_the_body_against_the_article(string|\WP_Error $response, ?array $checks, string $warning): void
+    {
+        Functions\when('get_option')->justReturn(['bold']);
+        Functions\when('get_the_date')->justReturn('zaterdag 2 januari 2027');
+        Functions\when('wpautop')->alias(fn($t) => '<p>' . $t . '</p>');
+        Functions\when('wp_slash')->returnArg();
+        Functions\when('update_post_meta')->justReturn(true);
+        $builder = self::mockAiBuilder(self::words(50), $response);
+        $check_prompt = null;
+        Functions\expect('wp_ai_client_prompt')->twice()->with(\Mockery::capture($check_prompt))->andReturn($builder);
+
+        $result = AiGenerator::generate_for_post(self::makePost(['post_content' => '<p>Artikeltekst</p>']), 'body', self::aiConfig(['fact_check' => true]));
+
+        $builder->shouldHaveReceived('as_json_response')->with(\Mockery::type('array'))->once();
+        $this->assertStringContainsString("Publicatiedatum: zaterdag 2 januari 2027\n\nTitel: Titel\n\nArtikel:\nArtikeltekst\n\nTekst voor tekst-tv:\nwoord woord", $check_prompt);
+        $this->assertSame('<p>' . self::words(50) . '.</p>', $result['fields']['body']);
+        $this->assertSame($checks, $result['checks']);
+        $this->assertSame($warning, $result['warning']);
+    }
+
+    // Load Helpers after Patchwork so the model list can be stubbed.
+    #[RunInSeparateProcess]
+    #[TestWith([['openai' => ['models' => ['ander' => 'Ander']]], true])]
+    #[TestWith([['openai' => ['models' => ['gekozen' => 'Gekozen']]], false])]
+    #[TestWith([[], false])]
+    public function test_generate_for_post_model_warning(array $models, bool $warn): void
+    {
+        \Patchwork\redefine([Helpers::class, 'get_ai_models'], fn() => $models);
+        Functions\when('wp_slash')->returnArg();
+        Functions\when('update_post_meta')->justReturn(true);
+        $builder = self::mockAiBuilder('Korte kop');
+        $builder->shouldReceive('using_model_preference')->with(['openai', 'gekozen'])->once()->andReturnSelf();
+        Functions\when('wp_ai_client_prompt')->justReturn($builder);
+
+        $result = AiGenerator::generate_for_post(self::makePost(), 'title', self::aiConfig(['model' => 'openai/gekozen']));
+
+        $this->assertSame(['title' => 'Korte kop'], $result['fields']);
+        $this->assertSame($warn, str_starts_with($result['warning'], 'Het ingestelde AI-model (gekozen) is niet beschikbaar'));
     }
 
     public function test_generate_for_post_maps_provider_failure_to_500(): void

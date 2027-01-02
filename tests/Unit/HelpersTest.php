@@ -456,6 +456,7 @@ class HelpersTest extends TestCase
         $this->assertSame(40, $result['title_char_limit']);
         $this->assertSame(50, $result['min_input_words']);
         $this->assertTrue($result['ensure_terminal_period']);
+        $this->assertTrue($result['fact_check']);
         $this->assertNotEmpty($result['system']);
         $this->assertNotEmpty($result['prompt_title']);
         $this->assertNotEmpty($result['prompt_body']);

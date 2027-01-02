@@ -179,6 +179,24 @@
     color: #8a5a00;
 }
 
+.teksttv-fact-check {
+    margin-bottom: var(--teksttv-space-lg);
+    border: 1px solid var(--teksttv-color-border-subtle);
+    border-radius: var(--teksttv-radius-control);
+    background: var(--teksttv-color-surface);
+}
+
+.teksttv-fact-check summary {
+    padding: 10px 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.teksttv-fact-check ul {
+    margin: 0;
+    padding: 0 12px 6px 28px;
+}
+
 .teksttv-title-footer,
 .teksttv-editor-footer {
     display: flex;

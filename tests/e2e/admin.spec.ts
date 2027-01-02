@@ -460,7 +460,11 @@ test.describe('administrator admin screens', () => {
                 route.fulfill({
                     status: 200,
                     contentType: 'application/json',
-                    body: JSON.stringify({ content: 'AI tekst' }),
+                    body: JSON.stringify({
+                        title: 'AI kop',
+                        body: 'AI tekst',
+                        checks: ['Zaterdag moet vrijdag zijn.'],
+                    }),
                 }),
             );
 
@@ -494,6 +498,11 @@ test.describe('administrator admin screens', () => {
                 source_content: '<p>Onopgeslagen E2E artikeltekst</p>',
                 region_terms: [regionTermId],
             });
+            const finding = page.getByText('Zaterdag moet vrijdag zijn.');
+            await expect(finding).toBeAttached();
+            await expect(finding).toBeHidden();
+            await page.getByText('Factcheck: 1 punt om te controleren').click();
+            await expect(finding).toBeVisible();
         });
     });
 });

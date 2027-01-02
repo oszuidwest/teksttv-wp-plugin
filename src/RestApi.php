@@ -207,7 +207,8 @@ class RestApi
         $source_post->post_content = wp_kses_post($source_content);
 
         // Reject invalid requests before consuming quota.
-        $provider_requests = $field === 'both' ? 2 : 1;
+        $config = Helpers::get_ai_prompts();
+        $provider_requests = ($field === 'both' ? 2 : 1) + (int) ($field !== 'title' && $config['fact_check']);
         if (!AiGenerator::within_rate_limit(get_current_user_id(), $provider_requests)) {
             return new WP_Error(
                 'teksttv_rate_limited',
@@ -219,7 +220,7 @@ class RestApi
         $result = AiGenerator::generate_for_post(
             $source_post,
             $field,
-            Helpers::get_ai_prompts(),
+            $config,
             (bool) $request->get_param('has_photo'),
             $request->get_param('region_terms')
         );
@@ -232,6 +233,9 @@ class RestApi
 
         if ($result['warning'] !== '') {
             $response['warning'] = $result['warning'];
+        }
+        if (isset($result['checks'])) {
+            $response['checks'] = $result['checks'];
         }
 
         return new WP_REST_Response($response, 200);

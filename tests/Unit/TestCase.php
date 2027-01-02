@@ -51,6 +51,11 @@ abstract class TestCase extends PHPUnitTestCase
         return $ref->invokeArgs(null, $args);
     }
 
+    protected static function words(int $count): string
+    {
+        return implode(' ', array_fill(0, $count, 'woord'));
+    }
+
     /**
      * Stub post with enough body text to clear the AI minimum-input check.
      *
@@ -61,8 +66,14 @@ abstract class TestCase extends PHPUnitTestCase
         $post = new \WP_Post();
         $post->ID = 42;
         $post->post_title = $overrides['post_title'] ?? 'Titel';
-        $post->post_content = $overrides['post_content'] ?? '<p>' . implode(' ', array_fill(0, 60, 'woord')) . '</p>';
+        $post->post_content = $overrides['post_content'] ?? '<p>' . self::words(60) . '</p>';
         return $post;
+    }
+
+    /** Fact-check response with these findings. */
+    protected static function factCheck(string ...$findings): string
+    {
+        return (string) json_encode(['meldingen' => $findings]);
     }
 
     /**
@@ -73,6 +84,7 @@ abstract class TestCase extends PHPUnitTestCase
         $builder = \Mockery::mock();
         $builder->shouldReceive('using_system_instruction')->andReturnSelf();
         $builder->shouldReceive('using_max_tokens')->with(2048)->andReturnSelf();
+        $builder->shouldReceive('as_json_response')->andReturnSelf();
 
         return $builder;
     }

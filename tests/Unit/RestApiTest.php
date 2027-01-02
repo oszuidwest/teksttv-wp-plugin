@@ -69,6 +69,8 @@ class RestApiTest extends TestCase
         Functions\when('is_wp_error')->alias(fn ($thing) => $thing instanceof \WP_Error);
         Functions\when('wp_slash')->returnArg();
         Functions\when('wp_kses_post')->returnArg();
+        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
+        Functions\when('get_the_date')->justReturn('zaterdag 2 januari 2027');
     }
 
     private function assertErrorStatus(int $status, mixed $response): void
@@ -224,10 +226,10 @@ class RestApiTest extends TestCase
         $this->assertErrorStatus(429, $response);
     }
 
-    public function test_generate_content_both_returns_title_and_body_when_two_quota_slots_remain(): void
+    public function test_generate_content_both_returns_title_and_body_when_three_quota_slots_remain(): void
     {
         self::stubHappyPath();
-        Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE - 2);
+        Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE - 3);
         $reserved_count = null;
         Functions\when('set_transient')->alias(
             static function (string $key, int $count, int $expiration) use (&$reserved_count): bool {
@@ -235,11 +237,10 @@ class RestApiTest extends TestCase
                 return true;
             }
         );
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\expect('update_post_meta')->twice();
 
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
-        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder('Korte kop', $body_text));
+        $body_text = self::words(50);
+        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder('Korte kop', $body_text, self::factCheck()));
 
         $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'both']));
 
@@ -248,14 +249,15 @@ class RestApiTest extends TestCase
         $data = $response->get_data();
         $this->assertSame('Korte kop', $data['title']);
         $this->assertSame($body_text . '.', $data['body']);
+        $this->assertSame([], $data['checks']);
         $this->assertArrayNotHasKey('warning', $data);
     }
 
-    public function test_generate_content_both_returns_429_when_only_one_quota_slot_remains(): void
+    public function test_generate_content_both_returns_429_when_only_two_quota_slots_remain(): void
     {
         self::stubHappyPath();
-        Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE - 1);
-        Functions\expect('set_transient')->never();
+        Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE - 2);
+        Functions\when('set_transient')->alias(fn() => $this->fail('A rejected request consumed quota.'));
 
         $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'both']));
 
@@ -355,17 +357,16 @@ class RestApiTest extends TestCase
     public function test_generate_content_body_only_does_not_generate_a_title(): void
     {
         self::stubHappyPath(['teksttv_features' => ['ai_generate']]);
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
+        $body_text = self::words(50);
         $normalized_body = $body_text . '.';
 
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\expect('update_post_meta')->once()->with(42, '_teksttv_ai_body', $normalized_body);
-        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder($body_text));
+        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder($body_text, self::factCheck('‘vrijdag’ moet ‘zaterdag’ zijn.')));
 
         $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'body']));
 
         $this->assertSame(200, $response->get_status());
-        $this->assertSame(['content' => $normalized_body], $response->get_data());
+        $this->assertSame(['content' => $normalized_body, 'checks' => ['‘vrijdag’ moet ‘zaterdag’ zijn.']], $response->get_data());
     }
 
     public function test_generate_content_forwards_has_photo_to_the_generator(): void
@@ -376,12 +377,11 @@ class RestApiTest extends TestCase
             'word_limit_photo' => 25,
         ]
         ]);
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\when('update_post_meta')->justReturn(true);
 
         // Valid without a photo; too long with one.
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
-        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder($body_text, $body_text));
+        $body_text = self::words(50);
+        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder($body_text, self::factCheck(), $body_text, self::factCheck()));
 
         $with_photo = RestApi::generate_content(
             self::requestMock(['post_id' => 42, 'field' => 'body', 'has_photo' => true])
@@ -397,12 +397,11 @@ class RestApiTest extends TestCase
     public function test_generate_content_prefixes_the_unsaved_region(): void
     {
         self::stubHappyPath(['teksttv_ai_prompts' => ['min_input_words' => 0, 'region_taxonomy' => 'regio']]);
-        Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\when('update_post_meta')->justReturn(true);
         Functions\when('esc_html')->returnArg();
         Functions\when('taxonomy_exists')->justReturn(true);
         Functions\when('get_taxonomy')->justReturn((object) ['show_in_rest' => true, 'cap' => (object) ['assign_terms' => 'assign_regio']]);
-        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder('Tekst'));
+        Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder('Tekst', self::factCheck()));
         Functions\expect('get_terms')
             ->once()
             ->with(['taxonomy' => 'regio', 'include' => [3], 'fields' => 'names', 'hide_empty' => false])

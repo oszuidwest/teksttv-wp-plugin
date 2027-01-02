@@ -45,6 +45,7 @@ interface GenerateResponse {
     body?: string;
     content?: string;
     warning?: string;
+    checks?: string[];
 }
 
 export function getAiGenerationErrorMessage(
@@ -53,6 +54,24 @@ export function getAiGenerationErrorMessage(
     return typeof error?.data?.status === 'number' && error.message
         ? error.message
         : 'Er ging iets mis bij het genereren.';
+}
+
+/** Show the findings collapsed, or hide the block without any. */
+function showFactCheck(checks: string[]): void {
+    const el = document.querySelector<HTMLDetailsElement>('#teksttv-fact-check');
+    if (!el) return;
+    el.hidden = checks.length === 0;
+    el.open = false;
+    el.querySelector('summary')?.replaceChildren(
+        `Factcheck: ${checks.length} ${checks.length === 1 ? 'punt' : 'punten'} om te controleren`,
+    );
+    el.querySelector('ul')?.replaceChildren(
+        ...checks.map((check) => {
+            const item = document.createElement('li');
+            item.textContent = check;
+            return item;
+        }),
+    );
 }
 
 export function requestAiGeneration(
@@ -119,22 +138,20 @@ export function requestAiGeneration(
         },
     })
         .then((data) => {
-            if (field === 'both') {
-                if (data.title) applyTeksttvTitle(data.title);
-                if (data.body) applyTeksttvBody(data.body);
-            } else if (field === 'title' && data.content) {
-                applyTeksttvTitle(data.content);
-            } else if (field === 'body' && data.content) {
-                applyTeksttvBody(data.content);
+            const title = field === 'title' ? data.content : data.title;
+            const body = field === 'body' ? data.content : data.body;
+            if (title) applyTeksttvTitle(title);
+            if (body) {
+                applyTeksttvBody(body);
+                showFactCheck(data.checks ?? []);
             }
 
             onApplied?.();
 
-            if (data.warning && statusEl) {
-                statusEl.textContent = data.warning;
-                statusEl.classList.add('is-warning');
-            } else if (statusEl) {
-                statusEl.textContent = 'AI-inhoud is gegenereerd.';
+            if (statusEl) {
+                const factCheck = data.checks?.length === 0 ? ' De factcheck vond geen fouten.' : '';
+                statusEl.textContent = (data.warning ?? 'AI-inhoud is gegenereerd.') + factCheck;
+                statusEl.classList.toggle('is-warning', Boolean(data.warning));
             }
         })
         .catch((error) => showError(getAiGenerationErrorMessage(error)))
