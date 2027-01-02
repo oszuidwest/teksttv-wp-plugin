@@ -4,7 +4,10 @@ namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use TekstTV\AiGenerator;
+use TekstTV\Helpers;
 
 class AiGeneratorTest extends TestCase
 {
@@ -544,19 +547,24 @@ class AiGeneratorTest extends TestCase
         $this->assertSame($warning, $result['warning']);
     }
 
-    public function test_generate_for_post_warns_when_the_configured_model_is_unavailable(): void
+    // Load Helpers after Patchwork so the model list can be stubbed.
+    #[RunInSeparateProcess]
+    #[TestWith([['openai' => ['models' => ['ander' => 'Ander']]], true])]
+    #[TestWith([['openai' => ['models' => ['gekozen' => 'Gekozen']]], false])]
+    #[TestWith([[], false])]
+    public function test_generate_for_post_model_warning(array $models, bool $warn): void
     {
-        Functions\when('wp_supports_ai')->justReturn(true);
+        \Patchwork\redefine([Helpers::class, 'get_ai_models'], fn() => $models);
         Functions\when('wp_slash')->returnArg();
         Functions\when('update_post_meta')->justReturn(true);
         $builder = self::mockAiBuilder('Korte kop');
-        $builder->shouldReceive('using_model_preference')->with(['openai', 'weg'])->andReturnSelf();
+        $builder->shouldReceive('using_model_preference')->with(['openai', 'gekozen'])->once()->andReturnSelf();
         Functions\when('wp_ai_client_prompt')->justReturn($builder);
 
-        $result = AiGenerator::generate_for_post(self::makePost(), 'title', self::aiConfig(['model' => 'openai/weg']));
+        $result = AiGenerator::generate_for_post(self::makePost(), 'title', self::aiConfig(['model' => 'openai/gekozen']));
 
         $this->assertSame(['title' => 'Korte kop'], $result['fields']);
-        $this->assertStringStartsWith('Het ingestelde AI-model (weg) is niet beschikbaar', $result['warning']);
+        $this->assertSame($warn, str_starts_with($result['warning'], 'Het ingestelde AI-model (gekozen) is niet beschikbaar'));
     }
 
     public function test_generate_for_post_maps_provider_failure_to_500(): void

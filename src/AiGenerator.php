@@ -156,7 +156,8 @@ class AiGenerator
         }
 
         [$provider_id, $model_id] = explode('/', $config['model'], 2) + ['', ''];
-        if ($model_id !== '' && !isset(Helpers::get_ai_models()[$provider_id]['models'][$model_id])) {
+        $models = $model_id !== '' ? Helpers::get_ai_models() : [];
+        if ($models !== [] && !isset($models[$provider_id]['models'][$model_id])) {
             $warnings[] = sprintf('Het ingestelde AI-model (%s) is niet beschikbaar, dus WordPress koos een ander model. Meld dit aan de beheerder.', $model_id);
         }
 
