@@ -239,7 +239,7 @@ class RestApiTest extends TestCase
         Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
         Functions\expect('update_post_meta')->twice();
 
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
+        $body_text = self::words(50);
         Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder('Korte kop', $body_text, self::factCheck()));
 
         $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'both']));
@@ -257,7 +257,7 @@ class RestApiTest extends TestCase
     {
         self::stubHappyPath();
         Functions\when('get_transient')->justReturn(AiGenerator::REQUESTS_PER_MINUTE - 2);
-        Functions\expect('set_transient')->never();
+        Functions\when('set_transient')->alias(fn() => $this->fail('A rejected request consumed quota.'));
 
         $response = RestApi::generate_content(self::requestMock(['post_id' => 42, 'field' => 'both']));
 
@@ -357,7 +357,7 @@ class RestApiTest extends TestCase
     public function test_generate_content_body_only_does_not_generate_a_title(): void
     {
         self::stubHappyPath(['teksttv_features' => ['ai_generate']]);
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
+        $body_text = self::words(50);
         $normalized_body = $body_text . '.';
 
         Functions\when('wpautop')->alias(fn ($text) => '<p>' . $text . '</p>');
@@ -382,7 +382,7 @@ class RestApiTest extends TestCase
         Functions\when('update_post_meta')->justReturn(true);
 
         // Valid without a photo; too long with one.
-        $body_text = implode(' ', array_fill(0, 50, 'woord'));
+        $body_text = self::words(50);
         Functions\when('wp_ai_client_prompt')->justReturn(self::mockAiBuilder($body_text, self::factCheck(), $body_text, self::factCheck()));
 
         $with_photo = RestApi::generate_content(

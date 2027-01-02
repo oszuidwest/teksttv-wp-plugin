@@ -148,11 +148,10 @@ export function requestAiGeneration(
 
             onApplied?.();
 
-            if (data.warning && statusEl) {
-                statusEl.textContent = data.warning;
-                statusEl.classList.add('is-warning');
-            } else if (statusEl) {
-                statusEl.textContent = `AI-inhoud is gegenereerd.${data.checks?.length === 0 ? ' De factcheck vond geen fouten.' : ''}`;
+            if (statusEl) {
+                const factCheck = data.checks?.length === 0 ? ' De factcheck vond geen fouten.' : '';
+                statusEl.textContent = (data.warning ?? 'AI-inhoud is gegenereerd.') + factCheck;
+                statusEl.classList.toggle('is-warning', Boolean(data.warning));
             }
         })
         .catch((error) => showError(getAiGenerationErrorMessage(error)))

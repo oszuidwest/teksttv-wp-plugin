@@ -159,11 +159,6 @@ class AiGeneratorTest extends TestCase
         ], $writes);
     }
 
-    private static function words(int $count): string
-    {
-        return implode(' ', array_fill(0, $count, 'woord'));
-    }
-
     /** @return array<string, array{string, string, array<string, mixed>, bool, string}> */
     public static function aiOutputs(): array
     {
@@ -346,7 +341,7 @@ class AiGeneratorTest extends TestCase
 
     public function test_generate_single_field_returns_body_with_wpautop(): void
     {
-        $body = implode(' ', array_fill(0, 50, 'woord'));
+        $body = self::words(50);
         $builder = self::mockAiBuilder($body);
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
@@ -360,7 +355,7 @@ class AiGeneratorTest extends TestCase
 
     public function test_generate_single_field_can_leave_body_without_terminal_punctuation(): void
     {
-        $body = implode(' ', array_fill(0, 50, 'woord'));
+        $body = self::words(50);
         $builder = self::mockAiBuilder($body);
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
@@ -441,7 +436,7 @@ class AiGeneratorTest extends TestCase
     public function test_generate_for_post_refreshes_slash_safe_prefixed_audit_baseline(): void
     {
         Functions\when('get_option')->justReturn(['bold']);
-        $body_text = implode(' ', array_fill(0, 49, 'woord')) . ' C:\\Nieuws';
+        $body_text = self::words(49) . ' C:\\Nieuws';
         $builder = self::mockAiBuilder($body_text, $body_text);
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
@@ -479,7 +474,7 @@ class AiGeneratorTest extends TestCase
     public function test_generate_for_post_generates_both_fields(): void
     {
         Functions\when('get_option')->justReturn(['bold']);
-        $builder = self::mockAiBuilder('Korte kop', implode(' ', array_fill(0, 50, 'woord')));
+        $builder = self::mockAiBuilder('Korte kop', self::words(50));
 
         Functions\expect('wp_ai_client_prompt')->andReturn($builder);
         Functions\expect('is_wp_error')->andReturn(false);
@@ -542,6 +537,7 @@ class AiGeneratorTest extends TestCase
 
         $result = AiGenerator::generate_for_post(self::makePost(['post_content' => '<p>Artikeltekst</p>']), 'body', self::aiConfig(['fact_check' => true]));
 
+        $builder->shouldHaveReceived('as_json_response')->with(\Mockery::type('array'))->once();
         $this->assertStringContainsString("Publicatiedatum: zaterdag 2 januari 2027\n\nTitel: Titel\n\nArtikel:\nArtikeltekst\n\nTekst voor tekst-tv:\nwoord woord", $check_prompt);
         $this->assertSame('<p>' . self::words(50) . '.</p>', $result['fields']['body']);
         $this->assertSame($checks, $result['checks']);
