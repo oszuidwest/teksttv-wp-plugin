@@ -69,6 +69,12 @@ $channel_options = [...$channels, ...array_map(static fn(string $slug): array =>
                         </div>
                         <?php endif; ?>
                     </div>
+                    <?php if ($ai_enabled) : ?>
+                    <details class="teksttv-fact-check" id="teksttv-fact-check" hidden>
+                        <summary></summary>
+                        <ul></ul>
+                    </details>
+                    <?php endif; ?>
 
                     <?php if ($has_custom_title) : ?>
                     <div class="teksttv-field-group">

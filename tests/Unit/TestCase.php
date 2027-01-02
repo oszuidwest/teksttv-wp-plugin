@@ -65,6 +65,12 @@ abstract class TestCase extends PHPUnitTestCase
         return $post;
     }
 
+    /** Fact-check response with these findings. */
+    protected static function factCheck(string ...$findings): string
+    {
+        return (string) json_encode(['meldingen' => $findings]);
+    }
+
     /**
      * Stub shared AI-builder expectations without reading private constants.
      */
@@ -73,6 +79,7 @@ abstract class TestCase extends PHPUnitTestCase
         $builder = \Mockery::mock();
         $builder->shouldReceive('using_system_instruction')->andReturnSelf();
         $builder->shouldReceive('using_max_tokens')->with(2048)->andReturnSelf();
+        $builder->shouldReceive('as_json_response')->andReturnSelf();
 
         return $builder;
     }

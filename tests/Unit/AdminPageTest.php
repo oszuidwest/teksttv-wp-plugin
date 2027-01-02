@@ -4,6 +4,7 @@ namespace TekstTV\Tests\Unit;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use TekstTV\AdminPage;
 use TekstTV\Helpers;
 
@@ -240,17 +241,19 @@ class AdminPageTest extends TestCase
         $this->assertSame($stored, AdminPage::sanitize_ai_prompts('not an array'));
     }
 
-    public function test_sanitize_ai_prompts_normalizes_terminal_period_toggle(): void
+    #[TestWith(['ensure_terminal_period'])]
+    #[TestWith(['fact_check'])]
+    public function test_sanitize_ai_prompts_normalizes_toggle(string $toggle): void
     {
         Functions\when('sanitize_textarea_field')->returnArg();
         Functions\when('current_user_can')->justReturn(false);
         Functions\when('get_option')->justReturn([]);
 
-        $enabled = AdminPage::sanitize_ai_prompts(['ensure_terminal_period' => '1']);
-        $disabled = AdminPage::sanitize_ai_prompts(['ensure_terminal_period' => '0']);
+        $enabled = AdminPage::sanitize_ai_prompts([$toggle => '1']);
+        $disabled = AdminPage::sanitize_ai_prompts([$toggle => '0']);
 
-        $this->assertTrue($enabled['ensure_terminal_period']);
-        $this->assertFalse($disabled['ensure_terminal_period']);
+        $this->assertTrue($enabled[$toggle]);
+        $this->assertFalse($disabled[$toggle]);
     }
 
     /**

@@ -6,7 +6,7 @@ use DateTime;
 use DateTimeInterface;
 
 /**
- * @phpstan-type AiConfig array{system: string, prompt_title: string, prompt_body: string, word_limit: int, word_limit_photo: int, title_char_limit: int, min_input_words: int, ensure_terminal_period: bool, region_taxonomy: string, provider: string, model: string}
+ * @phpstan-type AiConfig array{system: string, prompt_title: string, prompt_body: string, word_limit: int, word_limit_photo: int, title_char_limit: int, min_input_words: int, ensure_terminal_period: bool, fact_check: bool, region_taxonomy: string, provider: string, model: string}
  */
 class Helpers
 {
@@ -288,10 +288,10 @@ class Helpers
      * Normalize AI prompt settings.
      *
      * A zero photo limit inherits the general limit at runtime. Terminal
-     * punctuation defaults to enabled.
+     * punctuation and the fact check default to enabled.
      *
      * @param array<string, mixed> $settings
-     * @return array{word_limit: int, word_limit_photo: int, title_char_limit: int, min_input_words: int, ensure_terminal_period: bool}
+     * @return array{word_limit: int, word_limit_photo: int, title_char_limit: int, min_input_words: int, ensure_terminal_period: bool, fact_check: bool}
      */
     public static function normalize_ai_prompt_settings(array $settings): array
     {
@@ -306,6 +306,7 @@ class Helpers
             'title_char_limit' => self::clamp_int($settings['title_char_limit'] ?? 40, 10, 100),
             'min_input_words' => self::clamp_int($settings['min_input_words'] ?? 50, 0, 500),
             'ensure_terminal_period' => !array_key_exists('ensure_terminal_period', $settings) || !empty($settings['ensure_terminal_period']),
+            'fact_check' => !array_key_exists('fact_check', $settings) || !empty($settings['fact_check']),
         ];
     }
 

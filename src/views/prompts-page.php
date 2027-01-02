@@ -88,6 +88,16 @@ echo '<h1>' . esc_html('Inhoud & AI') . '</h1>';
                         </label>
                     </td>
                 </tr>
+                <tr>
+                    <th scope="row"><?php echo esc_html('Factcheck'); ?></th>
+                    <td>
+                        <input type="hidden" name="teksttv_ai_prompts[fact_check]" value="0" />
+                        <label for="teksttv_ai_fact_check">
+                            <input type="checkbox" id="teksttv_ai_fact_check" name="teksttv_ai_prompts[fact_check]" value="1" <?php checked($prompts['fact_check']); ?> />
+                            <?php echo esc_html('Laat AI de gegenereerde tekst vergelijken met het artikel en toon de verschillen. Dit kost een extra AI-verzoek per tekst.'); ?>
+                        </label>
+                    </td>
+                </tr>
             </table>
         </div>
 

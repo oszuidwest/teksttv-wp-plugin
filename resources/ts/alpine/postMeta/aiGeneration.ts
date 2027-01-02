@@ -45,6 +45,7 @@ interface GenerateResponse {
     body?: string;
     content?: string;
     warning?: string;
+    checks?: string[];
 }
 
 export function getAiGenerationErrorMessage(
@@ -53,6 +54,24 @@ export function getAiGenerationErrorMessage(
     return typeof error?.data?.status === 'number' && error.message
         ? error.message
         : 'Er ging iets mis bij het genereren.';
+}
+
+/** Show the findings collapsed, or hide the block without any. */
+function showFactCheck(checks: string[]): void {
+    const el = document.querySelector<HTMLDetailsElement>('#teksttv-fact-check');
+    if (!el) return;
+    el.hidden = checks.length === 0;
+    el.open = false;
+    el.querySelector('summary')?.replaceChildren(
+        `Factcheck: ${checks.length} ${checks.length === 1 ? 'punt' : 'punten'} om te controleren`,
+    );
+    el.querySelector('ul')?.replaceChildren(
+        ...checks.map((check) => {
+            const item = document.createElement('li');
+            item.textContent = check;
+            return item;
+        }),
+    );
 }
 
 export function requestAiGeneration(
@@ -105,6 +124,8 @@ export function requestAiGeneration(
     }, 2500);
     statusEl?.classList.remove('is-error', 'is-warning');
     if (statusEl) statusEl.textContent = 'AI-inhoud wordt gegenereerd…';
+    // A new title leaves the checked text as it is.
+    if (field !== 'title') showFactCheck([]);
 
     wp.apiFetch<GenerateResponse>({
         path: 'teksttv/v1/generate',
@@ -130,11 +151,13 @@ export function requestAiGeneration(
 
             onApplied?.();
 
+            if (data.checks) showFactCheck(data.checks);
+
             if (data.warning && statusEl) {
                 statusEl.textContent = data.warning;
                 statusEl.classList.add('is-warning');
             } else if (statusEl) {
-                statusEl.textContent = 'AI-inhoud is gegenereerd.';
+                statusEl.textContent = `AI-inhoud is gegenereerd.${data.checks?.length === 0 ? ' De factcheck vond geen fouten.' : ''}`;
             }
         })
         .catch((error) => showError(getAiGenerationErrorMessage(error)))
