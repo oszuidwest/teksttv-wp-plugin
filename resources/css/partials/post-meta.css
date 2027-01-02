@@ -183,7 +183,7 @@
     margin-bottom: var(--teksttv-space-lg);
     border: 1px solid var(--teksttv-color-border-subtle);
     border-radius: var(--teksttv-radius-control);
-    background: #fff;
+    background: var(--teksttv-color-surface);
 }
 
 .teksttv-fact-check summary {

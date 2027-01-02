@@ -93,12 +93,12 @@ class AiGenerator
      *
      * Errors include an HTTP status for REST mapping. For 'both', a failed
      * body keeps the generated title and becomes a warning, as does a failed
-     * fact check. 'checks' is only present when the fact check ran.
+     * fact check. 'checks' is null without a completed fact check.
      *
      * @param string $field 'title', 'body', or 'both'.
      * @param AiConfig $config Config from Helpers::get_ai_prompts().
      * @param list<int>|null $region_term_ids Region term IDs from the editor (may be unsaved); null uses the saved terms.
-     * @return array{fields: array<string, string>, warning: string, checks?: list<string>}|\WP_Error
+     * @return array{fields: array<string, string>, warning: string, checks: list<string>|null}|\WP_Error
      */
     public static function generate_for_post(\WP_Post $post, string $field, array $config, bool $has_photo = false, ?array $region_term_ids = null)
     {
@@ -184,7 +184,7 @@ class AiGenerator
             update_post_meta($post->ID, '_teksttv_ai_' . $key, wp_slash($value));
         }
 
-        return ['fields' => $fields, 'warning' => implode(' ', $warnings)] + ($checks === null ? [] : ['checks' => $checks]);
+        return ['fields' => $fields, 'warning' => implode(' ', $warnings), 'checks' => $checks];
     }
 
     /**
@@ -221,7 +221,7 @@ class AiGenerator
     {
         [$user_prompt, $system] = self::build_ai_prompt($field, $post_title, $post_text, $config, $has_photo);
 
-        $result = self::call_ai($user_prompt, $system, $config);
+        $result = self::configure_prompt_builder($user_prompt, $system, $config)->generate_text();
         if (is_wp_error($result)) {
             return $result;
         }
@@ -295,17 +295,6 @@ class AiGenerator
     private static function effective_word_limit(array $config, bool $has_photo): int
     {
         return $has_photo ? $config['word_limit_photo'] : $config['word_limit'];
-    }
-
-    /**
-     * Call the WP AI Client with configured model/provider settings.
-     *
-     * @param AiConfig $config
-     * @return string|\WP_Error
-     */
-    private static function call_ai(string $user_prompt, string $system, array $config)
-    {
-        return self::configure_prompt_builder($user_prompt, $system, $config)->generate_text();
     }
 
     /**
